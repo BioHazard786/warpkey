@@ -1,0 +1,228 @@
+import { and, eq, sql } from "drizzle-orm";
+
+import { user } from "@/db/auth-schema";
+import type { Db } from "@/db/client";
+import { credential, credentialGrant, projectMember } from "@/db/schema";
+import { asRole, hasRole } from "@/lib/roles";
+
+import { assertProjectPermission } from "./access";
+import type { Actor } from "./actor";
+import { auditInsert } from "./audit";
+import { ForbiddenError, InvalidInputError, NotFoundError } from "./errors";
+
+const findAssignable = async (db: Db, userId: string) => {
+  const [target] = await db
+    .select()
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+  if (!target) {
+    throw new NotFoundError("User not found.");
+  }
+  if (target.banned) {
+    throw new InvalidInputError("That user has been offboarded.");
+  }
+  return target;
+};
+
+export const setProjectMember = async (
+  db: Db,
+  actor: Actor,
+  projectId: string,
+  userId: string,
+  role: "manager" | "editor" | "viewer"
+): Promise<void> => {
+  await assertProjectPermission(db, actor, projectId, "manager");
+  const target = await findAssignable(db, userId);
+  if (hasRole(asRole(target.role), "admin")) {
+    throw new InvalidInputError(
+      "Owners and admins already have access to every project."
+    );
+  }
+  await db.batch([
+    db
+      .insert(projectMember)
+      .values({ grantedBy: actor.id, projectId, role, userId })
+      .onConflictDoUpdate({
+        set: { grantedBy: actor.id, role },
+        target: [projectMember.projectId, projectMember.userId],
+      }),
+    auditInsert(db, {
+      action: "access.project.set",
+      actorId: actor.id,
+      meta: { role, userId },
+      projectId,
+      targetId: projectId,
+      targetType: "project",
+    }),
+  ]);
+};
+
+export const removeProjectMember = async (
+  db: Db,
+  actor: Actor,
+  projectId: string,
+  userId: string
+): Promise<void> => {
+  await assertProjectPermission(db, actor, projectId, "manager");
+  await db.batch([
+    db
+      .delete(projectMember)
+      .where(
+        and(
+          eq(projectMember.projectId, projectId),
+          eq(projectMember.userId, userId)
+        )
+      ),
+    auditInsert(db, {
+      action: "access.project.remove",
+      actorId: actor.id,
+      meta: { userId },
+      projectId,
+      targetId: projectId,
+      targetType: "project",
+    }),
+  ]);
+};
+
+const credentialProject = async (db: Db, credentialId: string) => {
+  const [row] = await db
+    .select({ projectId: credential.projectId })
+    .from(credential)
+    .where(eq(credential.id, credentialId))
+    .limit(1);
+  if (!row) {
+    throw new NotFoundError("Credential not found.");
+  }
+  return row.projectId;
+};
+
+/** Only project managers (or admins) can share a credential; a grant can't be re-shared. */
+export const grantCredential = async (
+  db: Db,
+  actor: Actor,
+  credentialId: string,
+  userId: string,
+  permission: "viewer" | "editor"
+): Promise<void> => {
+  const projectId = await credentialProject(db, credentialId);
+  await assertProjectPermission(db, actor, projectId, "manager").catch(
+    (error: unknown) => {
+      // A user who can see the credential only via a grant gets Forbidden, not NotFound.
+      if (error instanceof NotFoundError) {
+        throw new ForbiddenError();
+      }
+      throw error;
+    }
+  );
+  await findAssignable(db, userId);
+  await db.batch([
+    db
+      .insert(credentialGrant)
+      .values({ credentialId, grantedBy: actor.id, permission, userId })
+      .onConflictDoUpdate({
+        set: { grantedBy: actor.id, permission },
+        target: [credentialGrant.credentialId, credentialGrant.userId],
+      }),
+    auditInsert(db, {
+      action: "access.credential.grant",
+      actorId: actor.id,
+      meta: { permission, userId },
+      projectId,
+      targetId: credentialId,
+      targetType: "credential",
+    }),
+  ]);
+};
+
+export const revokeCredentialGrant = async (
+  db: Db,
+  actor: Actor,
+  credentialId: string,
+  userId: string
+): Promise<void> => {
+  const projectId = await credentialProject(db, credentialId);
+  await assertProjectPermission(db, actor, projectId, "manager");
+  await db.batch([
+    db
+      .delete(credentialGrant)
+      .where(
+        and(
+          eq(credentialGrant.credentialId, credentialId),
+          eq(credentialGrant.userId, userId)
+        )
+      ),
+    auditInsert(db, {
+      action: "access.credential.revoke",
+      actorId: actor.id,
+      meta: { userId },
+      projectId,
+      targetId: credentialId,
+      targetType: "credential",
+    }),
+  ]);
+};
+
+export const listProjectAccess = async (
+  db: Db,
+  actor: Actor,
+  projectId: string
+) => {
+  await assertProjectPermission(db, actor, projectId, "manager");
+  const members = await db
+    .select({
+      email: user.email,
+      name: user.name,
+      role: projectMember.role,
+      userId: user.id,
+    })
+    .from(projectMember)
+    .innerJoin(user, eq(user.id, projectMember.userId))
+    .where(eq(projectMember.projectId, projectId))
+    .orderBy(user.name);
+  const grants = await db
+    .select({
+      credentialId: credential.id,
+      credentialTitle: credential.title,
+      email: user.email,
+      name: user.name,
+      permission: credentialGrant.permission,
+      userId: user.id,
+    })
+    .from(credentialGrant)
+    .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
+    .innerJoin(user, eq(user.id, credentialGrant.userId))
+    .where(eq(credential.projectId, projectId))
+    .orderBy(user.name);
+  return { grants, members };
+};
+
+/** People a manager can pick when assigning access. */
+export const listAssignableUsers = async (db: Db, actor: Actor) => {
+  if (!hasRole(actor.role, "admin")) {
+    const [managed] = await db
+      .select({ projectId: projectMember.projectId })
+      .from(projectMember)
+      .where(
+        and(
+          eq(projectMember.userId, actor.id),
+          eq(projectMember.role, "manager")
+        )
+      )
+      .limit(1);
+    if (!managed) {
+      throw new ForbiddenError();
+    }
+  }
+  const rows = await db
+    .select({
+      email: user.email,
+      id: user.id,
+      name: user.name,
+      role: user.role,
+    })
+    .from(user)
+    .where(sql`coalesce(${user.banned}, 0) = 0`)
+    .orderBy(user.name);
+  return rows;
+};

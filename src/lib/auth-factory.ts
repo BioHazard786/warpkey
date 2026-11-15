@@ -1,0 +1,122 @@
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
+import { admin, lastLoginMethod } from "better-auth/plugins";
+import { createAccessControl } from "better-auth/plugins/access";
+import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
+
+import * as authSchema from "@/db/auth-schema";
+import type { Db } from "@/db/client";
+import {
+  authorizeSignup,
+  completeSignup,
+  SignupDeniedError,
+} from "@/server/domain/signup";
+
+import { hashPassword, verifyPassword } from "./password-hash";
+import { readSignupCredentials, SIGNUP_DENIED } from "./signup-request";
+
+const ac = createAccessControl(defaultStatements);
+// Only `owner` gets Better Auth's raw admin API. Workspace admins act through
+// our own audited domain functions so they cannot, for example, self-promote.
+const roles = {
+  admin: ac.newRole({ session: [], user: [] }),
+  member: ac.newRole({ session: [], user: [] }),
+  owner: ac.newRole({ ...adminAc.statements }),
+};
+
+export interface AuthConfig {
+  baseURL: string;
+  db: Db;
+  extraPlugins?: Parameters<typeof betterAuth>[0]["plugins"];
+  github?: { clientId: string; clientSecret: string };
+  google?: { clientId: string; clientSecret: string };
+  secret: string;
+  /** When set, the very first signup must present this value (x-setup-token). */
+  setupSecret?: string;
+}
+
+const deny = (e: unknown): never => {
+  if (e instanceof SignupDeniedError) {
+    // The code makes OAuth callbacks redirect to /login?error=… instead of returning JSON.
+    throw new APIError("FORBIDDEN", {
+      code: SIGNUP_DENIED,
+      message: e.message,
+    });
+  }
+  throw e;
+};
+
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+export const createAuth = (config: AuthConfig) =>
+  betterAuth({
+    baseURL: config.baseURL,
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (created, ctx) => {
+            try {
+              await completeSignup(
+                config.db,
+                { email: created.email, userId: created.id },
+                readSignupCredentials(ctx, created.email)
+              );
+            } catch (error) {
+              deny(error);
+            }
+          },
+          before: async (incoming, ctx) => {
+            try {
+              const decision = await authorizeSignup(
+                config.db,
+                readSignupCredentials(ctx, incoming.email),
+                { setupSecret: config.setupSecret }
+              );
+              return {
+                data: {
+                  ...incoming,
+                  emailVerified: true,
+                  role: decision.kind === "owner" ? "owner" : decision.role,
+                },
+              };
+            } catch (error) {
+              return deny(error);
+            }
+          },
+        },
+      },
+    },
+    database: drizzleAdapter(config.db, {
+      provider: "sqlite",
+      schema: authSchema,
+    }),
+    emailAndPassword: {
+      autoSignIn: true,
+      enabled: true,
+      minPasswordLength: 10,
+      password: { hash: hashPassword, verify: verifyPassword },
+    },
+    onAPIError: { errorURL: `${config.baseURL}/login` },
+    plugins: [
+      admin({ ac, adminRoles: ["owner"], defaultRole: "member", roles }),
+      // Remembers the last sign-in method in a readable cookie so /login can highlight it.
+      lastLoginMethod({ maxAge: ONE_YEAR_SECONDS }),
+      ...(config.extraPlugins ?? []),
+    ],
+    rateLimit: { storage: "database" },
+    secret: config.secret,
+    session: { expiresIn: 60 * 60 * 24 * 7, freshAge: 60 * 5 },
+    socialProviders: {
+      // Refreshes name and profile photo from the provider on every sign-in.
+      ...(config.github
+        ? { github: { ...config.github, overrideUserInfoOnSignIn: true } }
+        : {}),
+      ...(config.google
+        ? { google: { ...config.google, overrideUserInfoOnSignIn: true } }
+        : {}),
+    },
+    trustedOrigins: [config.baseURL],
+  });
+
+export type Auth = ReturnType<typeof createAuth>;

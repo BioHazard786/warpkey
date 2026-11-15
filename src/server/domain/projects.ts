@@ -1,0 +1,196 @@
+import { and, eq, isNull } from "drizzle-orm";
+
+import type { Db } from "@/db/client";
+import {
+  credential,
+  credentialGrant,
+  project,
+  projectMember,
+  workspaceSettings,
+} from "@/db/schema";
+import { hasRole } from "@/lib/roles";
+
+import { assertProjectPermission, getProjectPermission } from "./access";
+import type { Permission } from "./access";
+import { auditInsert } from "./audit";
+import { ForbiddenError, InvalidInputError, NotFoundError } from "./errors";
+import type { Actor } from "./members";
+
+export const getSettings = async (db: Db) => {
+  const [row] = await db.select().from(workspaceSettings).limit(1);
+  return row ?? { membersCanCreateProjects: false, name: "Warpkey" };
+};
+
+interface ProjectInput {
+  clientName?: string;
+  description?: string;
+  name: string;
+}
+
+export const createProject = async (
+  db: Db,
+  actor: Actor,
+  input: ProjectInput
+) => {
+  const settings = await getSettings(db);
+  if (!(hasRole(actor.role, "admin") || settings.membersCanCreateProjects)) {
+    throw new ForbiddenError("Only admins can create projects.");
+  }
+  const name = input.name.trim();
+  if (!name) {
+    throw new InvalidInputError("Project name is required.");
+  }
+  const id = crypto.randomUUID();
+  await db.batch([
+    db.insert(project).values({
+      clientName: input.clientName?.trim() || null,
+      createdBy: actor.id,
+      description: input.description?.trim() || null,
+      id,
+      name,
+    }),
+    db.insert(projectMember).values({
+      grantedBy: actor.id,
+      projectId: id,
+      role: "manager",
+      userId: actor.id,
+    }),
+    auditInsert(db, {
+      action: "project.create",
+      actorId: actor.id,
+      projectId: id,
+      targetId: id,
+      targetType: "project",
+    }),
+  ]);
+  const [created] = await db.select().from(project).where(eq(project.id, id));
+  return created;
+};
+
+export interface ProjectListItem {
+  access: "workspace" | "project" | "credential";
+  archivedAt: Date | null;
+  clientName: string | null;
+  description: string | null;
+  id: string;
+  name: string;
+  /** null means the user can only see credentials directly shared with them. */
+  permission: Permission | null;
+}
+
+export const listProjects = async (
+  db: Db,
+  actor: Actor,
+  { includeArchived = false }: { includeArchived?: boolean } = {}
+): Promise<ProjectListItem[]> => {
+  const visible = (archivedAt: Date | null) => includeArchived || !archivedAt;
+
+  if (hasRole(actor.role, "admin")) {
+    const rows = await db
+      .select()
+      .from(project)
+      .where(includeArchived ? undefined : isNull(project.archivedAt))
+      .orderBy(project.name);
+    return rows.map((p) => ({
+      access: "workspace",
+      archivedAt: p.archivedAt,
+      clientName: p.clientName,
+      description: p.description,
+      id: p.id,
+      name: p.name,
+      permission: "manager",
+    }));
+  }
+
+  const member = await db
+    .select({ p: project, role: projectMember.role })
+    .from(projectMember)
+    .innerJoin(project, eq(project.id, projectMember.projectId))
+    .where(eq(projectMember.userId, actor.id));
+  const granted = await db
+    .select({ p: project })
+    .from(credentialGrant)
+    .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
+    .innerJoin(project, eq(project.id, credential.projectId))
+    .where(eq(credentialGrant.userId, actor.id));
+
+  const byId = new Map<string, ProjectListItem>();
+  for (const { p } of granted) {
+    byId.set(p.id, {
+      access: "credential",
+      archivedAt: p.archivedAt,
+      clientName: p.clientName,
+      description: p.description,
+      id: p.id,
+      name: p.name,
+      permission: null,
+    });
+  }
+  for (const { p, role } of member) {
+    byId.set(p.id, {
+      access: "project",
+      archivedAt: p.archivedAt,
+      clientName: p.clientName,
+      description: p.description,
+      id: p.id,
+      name: p.name,
+      permission: role,
+    });
+  }
+  return [...byId.values()]
+    .filter((p) => visible(p.archivedAt))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+};
+
+/** A project is visible if you have a project role or a grant on one of its credentials. */
+export const getProject = async (db: Db, actor: Actor, projectId: string) => {
+  const permission = await getProjectPermission(db, actor, projectId);
+  const [row] = await db
+    .select()
+    .from(project)
+    .where(eq(project.id, projectId))
+    .limit(1);
+  if (!row) {
+    throw new NotFoundError("Project not found.");
+  }
+  if (permission) {
+    return { ...row, permission };
+  }
+  const [grant] = await db
+    .select({ id: credentialGrant.credentialId })
+    .from(credentialGrant)
+    .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
+    .where(
+      and(
+        eq(credential.projectId, projectId),
+        eq(credentialGrant.userId, actor.id)
+      )
+    )
+    .limit(1);
+  if (!grant) {
+    throw new NotFoundError("Project not found.");
+  }
+  return { ...row, permission: null };
+};
+
+export const archiveProject = async (
+  db: Db,
+  actor: Actor,
+  projectId: string,
+  archived: boolean
+): Promise<void> => {
+  await assertProjectPermission(db, actor, projectId, "manager");
+  await db.batch([
+    db
+      .update(project)
+      .set({ archivedAt: archived ? new Date() : null })
+      .where(eq(project.id, projectId)),
+    auditInsert(db, {
+      action: archived ? "project.archive" : "project.unarchive",
+      actorId: actor.id,
+      projectId,
+      targetId: projectId,
+      targetType: "project",
+    }),
+  ]);
+};
