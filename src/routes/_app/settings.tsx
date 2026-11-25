@@ -1,6 +1,10 @@
+import {
+  IconDeviceDesktop,
+  IconDeviceMobile,
+  IconDeviceTablet,
+} from "@tabler/icons-react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,47 +27,73 @@ import {
   ItemContent,
   ItemDescription,
   ItemGroup,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
-import { authClient } from "@/lib/auth-client";
 import { formatDateTime } from "@/lib/credential-labels";
 import { notifyError, notifySuccess } from "@/lib/errors";
+import { describeDevice } from "@/lib/user-agent";
+import { listSessionsFn, revokeSessionFn } from "@/server/functions/session";
 import { getSettingsFn, updateSettingsFn } from "@/server/functions/settings";
 
-interface SessionRow {
-  id: string;
-  token: string;
-  createdAt: Date;
-  userAgent?: string | null;
-}
+type SessionRow = Awaited<ReturnType<typeof listSessionsFn>>[number];
 
-const SessionsCard = () => {
-  const { data: current } = authClient.useSession();
-  const [sessions, setSessions] = useState<SessionRow[]>([]);
+const DEVICE_ICONS = {
+  desktop: IconDeviceDesktop,
+  mobile: IconDeviceMobile,
+  tablet: IconDeviceTablet,
+};
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      const { data } = await authClient.listSessions();
-      if (!cancelled && data) {
-        setSessions(data);
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+const SessionItem = ({
+  onRevoke,
+  session,
+}: {
+  onRevoke: (id: string) => void;
+  session: SessionRow;
+}) => {
+  const device = describeDevice(session.userAgent);
+  const Icon = DEVICE_ICONS[device.kind];
+  return (
+    <Item variant="outline">
+      <ItemMedia variant="icon">
+        <Icon />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{device.label}</ItemTitle>
+        <ItemDescription>
+          Signed in {formatDateTime(session.createdAt)}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        {session.current ? (
+          <Badge variant="secondary">this device</Badge>
+        ) : (
+          <Button
+            onClick={() => onRevoke(session.id)}
+            size="sm"
+            variant="ghost"
+          >
+            Revoke
+          </Button>
+        )}
+      </ItemActions>
+    </Item>
+  );
+};
 
-  const revoke = async (token: string) => {
-    const { error } = await authClient.revokeSession({ token });
-    if (error) {
-      notifyError(new Error(error.message));
-      return;
+const SessionsCard = ({ sessions }: { sessions: SessionRow[] }) => {
+  const router = useRouter();
+  const revokeSession = useServerFn(revokeSessionFn);
+
+  const revoke = async (sessionId: string) => {
+    try {
+      await revokeSession({ data: { sessionId } });
+      await router.invalidate();
+      notifySuccess("Session revoked");
+    } catch (error) {
+      notifyError(error);
     }
-    notifySuccess("Session revoked");
-    setSessions((rows) => rows.filter((row) => row.token !== token));
   };
 
   return (
@@ -77,27 +107,7 @@ const SessionsCard = () => {
       <CardContent>
         <ItemGroup>
           {sessions.map((s) => (
-            <Item key={s.id} variant="outline">
-              <ItemContent>
-                <ItemTitle>{s.userAgent ?? "Unknown device"}</ItemTitle>
-                <ItemDescription>
-                  Signed in {formatDateTime(s.createdAt)}
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                {s.token === current?.session.token ? (
-                  <Badge variant="secondary">this device</Badge>
-                ) : (
-                  <Button
-                    onClick={() => revoke(s.token)}
-                    size="sm"
-                    variant="ghost"
-                  >
-                    Revoke
-                  </Button>
-                )}
-              </ItemActions>
-            </Item>
+            <SessionItem key={s.id} onRevoke={revoke} session={s} />
           ))}
         </ItemGroup>
       </CardContent>
@@ -106,7 +116,7 @@ const SessionsCard = () => {
 };
 
 const SettingsPage = () => {
-  const settings = Route.useLoaderData();
+  const { sessions, settings } = Route.useLoaderData();
   const { user } = Route.useRouteContext();
   const router = useRouter();
   const update = useServerFn(updateSettingsFn);
@@ -163,12 +173,18 @@ const SettingsPage = () => {
         </Card>
       ) : null}
 
-      <SessionsCard />
+      <SessionsCard sessions={sessions} />
     </div>
   );
 };
 
 export const Route = createFileRoute("/_app/settings")({
   component: SettingsPage,
-  loader: () => getSettingsFn(),
+  loader: async () => {
+    const [settings, sessions] = await Promise.all([
+      getSettingsFn(),
+      listSessionsFn(),
+    ]);
+    return { sessions, settings };
+  },
 });

@@ -1,21 +1,26 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { useState } from "react";
 
+import { ThemeContext } from "@/components/theme-toggle";
 import { Toaster } from "@/components/ui/toast";
 import { getThemeFn } from "@/server/functions/theme";
 
 import appCss from "../styles.css?url";
 
 const RootDocument = ({ children }: { children: React.ReactNode }) => {
-  const { theme } = Route.useLoaderData();
+  const { theme: initialTheme } = Route.useLoaderData();
+  const [theme, setTheme] = useState(initialTheme);
   return (
     <html className={theme === "dark" ? "dark" : undefined} lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
-        <Toaster>{children}</Toaster>
+        <ThemeContext value={{ setTheme, theme }}>
+          <Toaster>{children}</Toaster>
+        </ThemeContext>
         <TanStackDevtools
           config={{ position: "bottom-right" }}
           plugins={[
@@ -42,6 +47,6 @@ export const Route = createRootRoute({
   }),
   loader: async () => ({ theme: await getThemeFn() }),
   shellComponent: RootDocument,
-  // The theme only changes through the toggle, which invalidates explicitly.
+  // The theme lives in root state after load; the toggle never reloads data.
   staleTime: Number.POSITIVE_INFINITY,
 });

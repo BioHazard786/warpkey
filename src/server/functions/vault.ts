@@ -45,11 +45,14 @@ export const listProjectsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ includeArchived: z.boolean().optional() }).optional())
   .handler(async ({ context, data }) => {
-    const settings = await getSettings(db);
+    const [settings, projects] = await Promise.all([
+      getSettings(db),
+      listProjects(db, context.actor, data),
+    ]);
     return {
       canCreate:
         context.actor.role !== "member" || settings.membersCanCreateProjects,
-      projects: await listProjects(db, context.actor, data),
+      projects,
     };
   });
 
@@ -67,10 +70,13 @@ export const createProjectFn = createServerFn({ method: "POST" })
 export const getProjectFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ projectId: id }))
-  .handler(async ({ context, data }) => ({
-    credentials: await listCredentials(db, context.actor, data.projectId),
-    project: await getProject(db, context.actor, data.projectId),
-  }));
+  .handler(async ({ context, data }) => {
+    const [credentials, project] = await Promise.all([
+      listCredentials(db, context.actor, data.projectId),
+      getProject(db, context.actor, data.projectId),
+    ]);
+    return { credentials, project };
+  });
 
 export const archiveProjectFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -189,10 +195,13 @@ export const searchIndexFn = createServerFn({ method: "GET" })
 export const projectAccessFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ projectId: id }))
-  .handler(async ({ context, data }) => ({
-    access: await listProjectAccess(db, context.actor, data.projectId),
-    users: await listAssignableUsers(db, context.actor),
-  }));
+  .handler(async ({ context, data }) => {
+    const [access, users] = await Promise.all([
+      listProjectAccess(db, context.actor, data.projectId),
+      listAssignableUsers(db, context.actor),
+    ]);
+    return { access, users };
+  });
 
 export const setProjectMemberFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

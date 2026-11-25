@@ -102,17 +102,19 @@ export const listProjects = async (
     }));
   }
 
-  const member = await db
-    .select({ p: project, role: projectMember.role })
-    .from(projectMember)
-    .innerJoin(project, eq(project.id, projectMember.projectId))
-    .where(eq(projectMember.userId, actor.id));
-  const granted = await db
-    .select({ p: project })
-    .from(credentialGrant)
-    .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
-    .innerJoin(project, eq(project.id, credential.projectId))
-    .where(eq(credentialGrant.userId, actor.id));
+  const [member, granted] = await Promise.all([
+    db
+      .select({ p: project, role: projectMember.role })
+      .from(projectMember)
+      .innerJoin(project, eq(project.id, projectMember.projectId))
+      .where(eq(projectMember.userId, actor.id)),
+    db
+      .select({ p: project })
+      .from(credentialGrant)
+      .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
+      .innerJoin(project, eq(project.id, credential.projectId))
+      .where(eq(credentialGrant.userId, actor.id)),
+  ]);
 
   const byId = new Map<string, ProjectListItem>();
   for (const { p } of granted) {

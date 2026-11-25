@@ -21,10 +21,13 @@ const linkUrl = (path: string, token: string) =>
 
 export const listMembersFn = createServerFn({ method: "GET" })
   .middleware([adminMiddleware])
-  .handler(async ({ context }) => ({
-    links: await listPendingLinks(db, context.actor),
-    members: await listMembers(db, context.actor),
-  }));
+  .handler(async ({ context }) => {
+    const [links, members] = await Promise.all([
+      listPendingLinks(db, context.actor),
+      listMembers(db, context.actor),
+    ]);
+    return { links, members };
+  });
 
 export const createInviteFn = createServerFn({ method: "POST" })
   .middleware([adminMiddleware])

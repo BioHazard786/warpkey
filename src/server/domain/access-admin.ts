@@ -2,7 +2,12 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { user } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
-import { credential, credentialGrant, projectMember } from "@/db/schema";
+import {
+  credential,
+  credentialGrant,
+  project,
+  projectMember,
+} from "@/db/schema";
 import { asRole, hasRole } from "@/lib/roles";
 
 import { assertProjectPermission } from "./access";
@@ -25,6 +30,19 @@ const findAssignable = async (db: Db, userId: string) => {
   return target;
 };
 
+const ALREADY_ALL_POWERFUL =
+  "Owners and admins already have access to every project.";
+const CREATOR_PROTECTED = "The project's creator always manages it.";
+
+const projectCreator = async (db: Db, projectId: string) => {
+  const [row] = await db
+    .select({ createdBy: project.createdBy })
+    .from(project)
+    .where(eq(project.id, projectId))
+    .limit(1);
+  return row?.createdBy ?? null;
+};
+
 export const setProjectMember = async (
   db: Db,
   actor: Actor,
@@ -35,9 +53,10 @@ export const setProjectMember = async (
   await assertProjectPermission(db, actor, projectId, "manager");
   const target = await findAssignable(db, userId);
   if (hasRole(asRole(target.role), "admin")) {
-    throw new InvalidInputError(
-      "Owners and admins already have access to every project."
-    );
+    throw new InvalidInputError(ALREADY_ALL_POWERFUL);
+  }
+  if (role !== "manager" && userId === (await projectCreator(db, projectId))) {
+    throw new InvalidInputError(CREATOR_PROTECTED);
   }
   await db.batch([
     db
@@ -65,6 +84,17 @@ export const removeProjectMember = async (
   userId: string
 ): Promise<void> => {
   await assertProjectPermission(db, actor, projectId, "manager");
+  const [target] = await db
+    .select({ role: user.role })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+  if (target && hasRole(asRole(target.role), "admin")) {
+    throw new InvalidInputError(ALREADY_ALL_POWERFUL);
+  }
+  if (userId === (await projectCreator(db, projectId))) {
+    throw new InvalidInputError(CREATOR_PROTECTED);
+  }
   await db.batch([
     db
       .delete(projectMember)
@@ -178,7 +208,13 @@ export const listProjectAccess = async (
     })
     .from(projectMember)
     .innerJoin(user, eq(user.id, projectMember.userId))
-    .where(eq(projectMember.projectId, projectId))
+    .where(
+      and(
+        eq(projectMember.projectId, projectId),
+        // Owners and admins see every project anyway, so a row for them is noise.
+        sql`coalesce(${user.role}, 'member') = 'member'`
+      )
+    )
     .orderBy(user.name);
   const grants = await db
     .select({
@@ -194,7 +230,7 @@ export const listProjectAccess = async (
     .innerJoin(user, eq(user.id, credentialGrant.userId))
     .where(eq(credential.projectId, projectId))
     .orderBy(user.name);
-  return { grants, members };
+  return { createdBy: await projectCreator(db, projectId), grants, members };
 };
 
 /** People a manager can pick when assigning access. */

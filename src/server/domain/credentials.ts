@@ -145,20 +145,22 @@ export const listCredentials = async (
   actor: Actor,
   projectId: string
 ) => {
-  const projectPermission = await getProjectPermission(db, actor, projectId);
-  const grants = await db
-    .select({
-      credentialId: credentialGrant.credentialId,
-      permission: credentialGrant.permission,
-    })
-    .from(credentialGrant)
-    .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
-    .where(
-      and(
-        eq(credential.projectId, projectId),
-        eq(credentialGrant.userId, actor.id)
-      )
-    );
+  const [projectPermission, grants] = await Promise.all([
+    getProjectPermission(db, actor, projectId),
+    db
+      .select({
+        credentialId: credentialGrant.credentialId,
+        permission: credentialGrant.permission,
+      })
+      .from(credentialGrant)
+      .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
+      .where(
+        and(
+          eq(credential.projectId, projectId),
+          eq(credentialGrant.userId, actor.id)
+        )
+      ),
+  ]);
   if (!projectPermission && grants.length === 0) {
     throw new NotFoundError("Project not found.");
   }

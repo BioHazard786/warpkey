@@ -31,20 +31,22 @@ export const findUser = async (db: Db, id: string) => {
 
 export const listMembers = async (db: Db, actor: Actor) => {
   requireRole(actor, "admin");
-  const rows = await db
-    .select({
-      banned: user.banned,
-      createdAt: user.createdAt,
-      email: user.email,
-      id: user.id,
-      name: user.name,
-      role: user.role,
-    })
-    .from(user)
-    .orderBy(user.createdAt);
-  const accounts = await db
-    .select({ providerId: account.providerId, userId: account.userId })
-    .from(account);
+  const [rows, accounts] = await Promise.all([
+    db
+      .select({
+        banned: user.banned,
+        createdAt: user.createdAt,
+        email: user.email,
+        id: user.id,
+        name: user.name,
+        role: user.role,
+      })
+      .from(user)
+      .orderBy(user.createdAt),
+    db
+      .select({ providerId: account.providerId, userId: account.userId })
+      .from(account),
+  ]);
   return rows.map((row) => ({
     ...row,
     methods: accounts

@@ -210,4 +210,48 @@ describe("access administration", () => {
         .where(and(eq(projectMember.userId, member.id)))
     ).resolves.toHaveLength(0);
   });
+  describe("protected members", () => {
+    it("never lets anyone remove an owner or admin from a project", async () => {
+      const { manager, owner, p } = await setup();
+      const admin = await makeUser(t.db, { role: "admin" });
+      await addProjectMember(t.db, p.id, owner.id, "manager", owner.id);
+      await expect(
+        removeProjectMember(t.db, actorOf(admin), p.id, owner.id)
+      ).rejects.toBeInstanceOf(InvalidInputError);
+      await expect(
+        removeProjectMember(t.db, actorOf(manager), p.id, owner.id)
+      ).rejects.toBeInstanceOf(InvalidInputError);
+      await expect(
+        t.db
+          .select()
+          .from(projectMember)
+          .where(eq(projectMember.userId, owner.id))
+      ).resolves.toHaveLength(1);
+    });
+
+    it("keeps the project creator as a manager", async () => {
+      const { manager, owner } = await setup();
+      const creator = await makeUser(t.db, { role: "member" });
+      const p = await makeProject(t.db, creator.id);
+      await addProjectMember(t.db, p.id, creator.id, "manager", owner.id);
+      await addProjectMember(t.db, p.id, manager.id, "manager", creator.id);
+      await expect(
+        removeProjectMember(t.db, actorOf(manager), p.id, creator.id)
+      ).rejects.toBeInstanceOf(InvalidInputError);
+      await expect(
+        setProjectMember(t.db, actorOf(manager), p.id, creator.id, "viewer")
+      ).rejects.toBeInstanceOf(InvalidInputError);
+      await expect(
+        getProjectPermission(t.db, actorOf(creator), p.id)
+      ).resolves.toBe("manager");
+    });
+
+    it("does not list owners or admins as project members", async () => {
+      const { manager, owner, p } = await setup();
+      await addProjectMember(t.db, p.id, owner.id, "manager", owner.id);
+      const access = await listProjectAccess(t.db, actorOf(manager), p.id);
+      expect(access.members.map((m) => m.userId)).not.toContain(owner.id);
+      expect(access.createdBy).toBe(owner.id);
+    });
+  });
 });

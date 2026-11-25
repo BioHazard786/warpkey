@@ -15,6 +15,7 @@ import {
 
 import { hashPassword, verifyPassword } from "./password-hash";
 import { readSignupCredentials, SIGNUP_DENIED } from "./signup-request";
+import { tagBrave } from "./user-agent";
 
 const ac = createAccessControl(defaultStatements);
 // Only `owner` gets Better Auth's raw admin API. Workspace admins act through
@@ -53,6 +54,23 @@ export const createAuth = (config: AuthConfig) =>
   betterAuth({
     baseURL: config.baseURL,
     databaseHooks: {
+      session: {
+        create: {
+          // Brave's user agent is identical to Chrome's; only Sec-CH-UA names it.
+          before: (incoming, ctx) => {
+            const headers = ctx?.headers ?? ctx?.request?.headers;
+            return Promise.resolve({
+              data: {
+                ...incoming,
+                userAgent: tagBrave(
+                  incoming.userAgent ?? headers?.get("user-agent") ?? null,
+                  headers?.get("sec-ch-ua") ?? null
+                ),
+              },
+            });
+          },
+        },
+      },
       user: {
         create: {
           after: async (created, ctx) => {

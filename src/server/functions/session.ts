@@ -1,10 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getCookie } from "@tanstack/react-start/server";
+import { getCookie, getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
+import { z } from "zod";
 
 import { db } from "@/db";
+import { auth } from "@/lib/auth";
 import { LAST_METHOD_COOKIE, parseLastMethod } from "@/lib/sign-in-methods";
+import { listSessions, revokeSession } from "@/server/domain/sessions";
 import { hasUsers } from "@/server/domain/signup";
+import { authMiddleware } from "@/server/middleware";
 import { getSessionActor } from "@/server/session";
 
 export const getCurrentUser = createServerFn({ method: "GET" }).handler(() =>
@@ -21,3 +25,20 @@ export const getPublicConfig = createServerFn({ method: "GET" }).handler(
     setupTokenRequired: Boolean(env.SETUP_TOKEN),
   })
 );
+
+export const listSessionsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const current = await auth.api.getSession({
+      headers: getRequestHeaders(),
+    });
+    return listSessions(db, context.actor.id, current?.session.id ?? "");
+  });
+
+export const revokeSessionFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ sessionId: z.string().min(1).max(100) }))
+  .handler(async ({ context, data }) => {
+    await revokeSession(db, context.actor.id, data.sessionId);
+    return { ok: true };
+  });

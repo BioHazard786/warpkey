@@ -29,6 +29,12 @@ export const TYPE_META: Record<CredentialType, TypeMeta> = {
     urlLabel: "Host / connection string",
   },
   env: { label: "Environment", plain: [], secrets: ["env"], urlLabel: "URL" },
+  ftp: {
+    label: "FTP / SFTP",
+    plain: ["url", "username"],
+    secrets: ["password", "privateKey"],
+    urlLabel: "Host",
+  },
   login: {
     label: "Login",
     plain: ["url", "username"],
@@ -36,6 +42,12 @@ export const TYPE_META: Record<CredentialType, TypeMeta> = {
     urlLabel: "Login URL",
   },
   note: { label: "Secure note", plain: [], secrets: [], urlLabel: "URL" },
+  rdp: {
+    label: "Remote desktop (RDP)",
+    plain: ["url", "username"],
+    secrets: ["password"],
+    urlLabel: "Host (e.g. host:3389)",
+  },
   server: {
     label: "Server",
     plain: ["url", "username"],
@@ -48,6 +60,14 @@ export const TYPE_META: Record<CredentialType, TypeMeta> = {
     secrets: ["privateKey"],
     urlLabel: "Host",
   },
+  vpn: {
+    label: "VPN",
+    plain: ["url", "username"],
+    secrets: ["password"],
+    urlLabel: "Server",
+  },
+  // The title is the network name, so only the password is needed.
+  wifi: { label: "Wi-Fi", plain: [], secrets: ["password"], urlLabel: "URL" },
 };
 
 export const TYPE_ITEMS = Object.entries(TYPE_META).map(([value, m]) => ({

@@ -264,18 +264,21 @@ const MembersPage = () => {
                   </TableCell>
                   <TableCell>{formatExpiry(link.expiresAt)}</TableCell>
                   <TableCell>
-                    <Button
-                      onClick={() =>
-                        run(
-                          () => revokeLink({ data: { linkId: link.id } }),
-                          "Link revoked"
-                        )
-                      }
-                      size="sm"
-                      variant="ghost"
-                    >
-                      Revoke
-                    </Button>
+                    {/* Only the owner issues admin invites, so only the owner revokes them. */}
+                    {link.role === "admin" && user.role !== "owner" ? null : (
+                      <Button
+                        onClick={() =>
+                          run(
+                            () => revokeLink({ data: { linkId: link.id } }),
+                            "Link revoked"
+                          )
+                        }
+                        size="sm"
+                        variant="ghost"
+                      >
+                        Revoke
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

@@ -7,6 +7,8 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
+import { CREDENTIAL_TYPES } from "@/lib/credential-types";
+
 import { user } from "./auth-schema";
 
 const timestamps = {
@@ -154,9 +156,7 @@ export const credential = sqliteTable(
       .notNull()
       .default(sql`'[]'`),
     title: text("title").notNull(),
-    type: text("type", {
-      enum: ["login", "api_key", "database", "server", "ssh", "env", "note"],
-    }).notNull(),
+    type: text("type", { enum: CREDENTIAL_TYPES }).notNull(),
     updatedBy: text("updated_by")
       .notNull()
       .references(() => user.id),

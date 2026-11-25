@@ -254,6 +254,46 @@ describe("invites and reset links", () => {
     });
   });
 
+  describe("revokeLink rank", () => {
+    it("stops admins revoking links they could not have created", async () => {
+      const owner = await makeUser(t.db, { role: "owner" });
+      const admin = await makeUser(t.db, { role: "admin" });
+      const member = await makeUser(t.db, { role: "member" });
+      await makeLink(t.db, {
+        createdBy: owner.id,
+        email: "a@x.com",
+        role: "admin",
+      });
+      await makeLink(t.db, {
+        createdBy: owner.id,
+        email: "m@x.com",
+        role: "member",
+      });
+      await makeLink(t.db, {
+        createdBy: owner.id,
+        email: owner.email,
+        type: "reset",
+        userId: owner.id,
+      });
+      const links = await t.db.select().from(authLink);
+      const adminInvite = links.find((l) => l.role === "admin");
+      const memberInvite = links.find(
+        (l) => l.type === "invite" && l.role === "member"
+      );
+      const ownerReset = links.find((l) => l.userId === owner.id);
+      expect(member.id).toBeTruthy();
+      await expect(
+        revokeLink(t.db, actorOf(admin), adminInvite?.id ?? "")
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(
+        revokeLink(t.db, actorOf(admin), ownerReset?.id ?? "")
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      await revokeLink(t.db, actorOf(admin), memberInvite?.id ?? "");
+      await revokeLink(t.db, actorOf(owner), adminInvite?.id ?? "");
+      await expect(t.db.select().from(authLink)).resolves.toHaveLength(1);
+    });
+  });
+
   it("keeps users untouched by link operations", async () => {
     const owner = await makeUser(t.db, { role: "owner" });
     await createInvite(t.db, actorOf(owner), {

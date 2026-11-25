@@ -53,28 +53,32 @@ export const getProjectPermission = async (
   actor: Actor,
   projectId: string
 ): Promise<Permission | null> => {
-  const [exists] = await db
-    .select({ id: project.id })
-    .from(project)
-    .where(eq(project.id, projectId))
-    .limit(1);
-  if (!(exists && (await isActive(db, actor.id)))) {
+  const isAdmin = hasRole(actor.role, "admin");
+  // Independent lookups, so one round of waiting instead of three.
+  const [[exists], active, [member]] = await Promise.all([
+    db
+      .select({ id: project.id })
+      .from(project)
+      .where(eq(project.id, projectId))
+      .limit(1),
+    isActive(db, actor.id),
+    isAdmin
+      ? []
+      : db
+          .select({ role: projectMember.role })
+          .from(projectMember)
+          .where(
+            and(
+              eq(projectMember.projectId, projectId),
+              eq(projectMember.userId, actor.id)
+            )
+          )
+          .limit(1),
+  ]);
+  if (!(exists && active)) {
     return null;
   }
-  if (hasRole(actor.role, "admin")) {
-    return "manager";
-  }
-  const [member] = await db
-    .select({ role: projectMember.role })
-    .from(projectMember)
-    .where(
-      and(
-        eq(projectMember.projectId, projectId),
-        eq(projectMember.userId, actor.id)
-      )
-    )
-    .limit(1);
-  return member?.role ?? null;
+  return isAdmin ? "manager" : (member?.role ?? null);
 };
 
 export const getCredentialGrant = async (

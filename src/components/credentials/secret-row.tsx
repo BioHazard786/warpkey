@@ -1,6 +1,7 @@
-import { IconCopy, IconEye, IconEyeOff } from "@tabler/icons-react";
+import { IconEye, IconEyeOff } from "@tabler/icons-react";
 import { useState } from "react";
 
+import { CopyButton } from "@/components/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -8,8 +9,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { copyWithAutoClear } from "@/lib/clipboard";
-import { notifyError, notifySuccess } from "@/lib/errors";
 
 interface Props {
   label: string;
@@ -20,14 +19,6 @@ interface Props {
 
 export const SecretRow = ({ label, masked = true, value }: Props) => {
   const [shown, setShown] = useState(false);
-  const copy = async () => {
-    try {
-      await copyWithAutoClear(value);
-      notifySuccess("Copied", "The clipboard clears in 30 seconds.");
-    } catch (error) {
-      notifyError(error);
-    }
-  };
   return (
     <Field>
       <FieldLabel>{label}</FieldLabel>
@@ -47,9 +38,7 @@ export const SecretRow = ({ label, masked = true, value }: Props) => {
               {shown ? <IconEyeOff /> : <IconEye />}
             </InputGroupButton>
           ) : null}
-          <InputGroupButton aria-label="Copy" onClick={copy} size="icon-xs">
-            <IconCopy />
-          </InputGroupButton>
+          <CopyButton label="Copy" value={value} />
         </InputGroupAddon>
       </InputGroup>
     </Field>

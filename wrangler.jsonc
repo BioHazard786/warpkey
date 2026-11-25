@@ -4,13 +4,18 @@
   "main": "src/server.ts",
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true,
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "warpkey",
       "migrations_dir": "drizzle",
+      "database_id": "3b3c4f4e-6cc6-4f18-ad02-b1ff1a6d76c4",
     },
   ],
-  "triggers": { "crons": ["0 3 * * *"] },
+  "triggers": {
+    "crons": ["0 3 * * *"],
+  },
 }

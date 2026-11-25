@@ -6,6 +6,10 @@ export const CREDENTIAL_TYPES = [
   "database",
   "server",
   "ssh",
+  "rdp",
+  "ftp",
+  "vpn",
+  "wifi",
   "env",
   "note",
 ] as const;

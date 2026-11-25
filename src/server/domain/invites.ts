@@ -14,6 +14,7 @@ import {
   ForbiddenError,
   InvalidInputError,
   InvalidLinkError,
+  NotFoundError,
 } from "./errors";
 import { consumeLink, findValidLink } from "./links";
 import { findUser, signInMethods } from "./members";
@@ -179,6 +180,25 @@ export const revokeLink = async (
   linkId: string
 ): Promise<void> => {
   requireRole(actor, "admin");
+  const [link] = await db
+    .select()
+    .from(authLink)
+    .where(eq(authLink.id, linkId))
+    .limit(1);
+  if (!link) {
+    throw new NotFoundError("Link not found.");
+  }
+  // Mirror who could have created it: only the owner issues admin invites,
+  // and resets are for people the actor outranks.
+  if (link.type === "invite" && link.role === "admin") {
+    requireRole(actor, "owner");
+  }
+  if (link.type === "reset" && link.userId) {
+    const target = await findUser(db, link.userId);
+    if (!outranks(actor.role, asRole(target.role))) {
+      throw new ForbiddenError();
+    }
+  }
   await db.batch([
     db.delete(authLink).where(eq(authLink.id, linkId)),
     auditInsert(db, {

@@ -283,18 +283,21 @@ export const Route = createFileRoute("/_app/projects/$projectId")({
   }),
   loaderDeps: ({ search }) => ({ tab: search.tab ?? "credentials" }),
   loader: async ({ deps, params }) => {
-    const base = await getProjectFn({ data: { projectId: params.projectId } });
-    const access =
-      deps.tab === "access" && base.project.permission === "manager"
-        ? await projectAccessFn({ data: { projectId: params.projectId } })
-        : null;
-    const activity =
-      deps.tab === "activity"
-        ? await auditLogFn({ data: { projectId: params.projectId } }).catch(
-            () => null
-          )
-        : null;
-    return { ...base, access, activity };
+    const data = { projectId: params.projectId };
+    // One round trip: the tab's data loads alongside the project. Access is
+    // manager-only, so a rejection just means "no access tab".
+    const [base, access, activity] = await Promise.all([
+      getProjectFn({ data }),
+      deps.tab === "access"
+        ? projectAccessFn({ data }).catch(() => null)
+        : null,
+      deps.tab === "activity" ? auditLogFn({ data }).catch(() => null) : null,
+    ]);
+    return {
+      ...base,
+      access: base.project.permission === "manager" ? access : null,
+      activity,
+    };
   },
   component: ProjectPage,
 });

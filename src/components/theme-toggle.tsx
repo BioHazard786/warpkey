@@ -1,26 +1,35 @@
 import { IconBrightness } from "@tabler/icons-react";
-import { getRouteApi, useRouter } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { createContext, use } from "react";
 
 import { Button } from "@/components/ui/button";
 import { notifyError } from "@/lib/errors";
+import type { Theme } from "@/lib/theme";
 import { setThemeFn } from "@/server/functions/theme";
 
-const rootRoute = getRouteApi("__root__");
+interface ThemeState {
+  setTheme: (theme: Theme) => void;
+  theme: Theme;
+}
+
+/** Owned by the root document so every toggle shares one up-to-date value. */
+export const ThemeContext = createContext<ThemeState | null>(null);
 
 export const ThemeToggle = ({ withLabel = false }: { withLabel?: boolean }) => {
-  const { theme } = rootRoute.useLoaderData();
-  const router = useRouter();
-  const save = useServerFn(setThemeFn);
+  const state = use(ThemeContext);
+  if (!state) {
+    throw new Error("ThemeToggle must render inside the root document.");
+  }
+  const { setTheme, theme } = state;
   const next = theme === "dark" ? "light" : "dark";
 
   const toggle = async () => {
-    // Flip the class right away; the cookie + reload of the root loader keep SSR in sync.
-    document.documentElement.classList.toggle("dark", next === "dark");
+    // Flip locally first (instant, and a second click flips back); the cookie
+    // only matters for the next page load.
+    setTheme(next);
     try {
-      await save({ data: next });
-      await router.invalidate();
+      await setThemeFn({ data: next });
     } catch (error) {
+      setTheme(theme);
       notifyError(error);
     }
   };

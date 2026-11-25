@@ -121,41 +121,50 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                   <ItemDescription>{m.email}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <div className="w-32">
-                    <SimpleSelect
-                      items={ROLE_ITEMS}
-                      onChange={(role) =>
-                        run(
-                          () =>
-                            setMember({
-                              data: {
-                                projectId,
-                                role: role as "viewer" | "editor" | "manager",
-                                userId: m.userId,
-                              },
-                            }),
-                          "Role updated"
-                        )
-                      }
-                      value={m.role}
-                    />
-                  </div>
-                  <Button
-                    aria-label={`Remove ${m.name}`}
-                    onClick={() =>
-                      run(
-                        () =>
-                          removeMember({
-                            data: { projectId, userId: m.userId },
-                          }),
-                        "Member removed"
-                      )
-                    }
-                    size="icon-sm"
-                    variant="ghost"
-                  >
-                    <IconTrash />
-                  </Button>
+                  {m.userId === data.access.createdBy ? (
+                    <Badge variant="secondary">creator</Badge>
+                  ) : (
+                    <>
+                      <div className="w-32">
+                        <SimpleSelect
+                          items={ROLE_ITEMS}
+                          onChange={(role) =>
+                            run(
+                              () =>
+                                setMember({
+                                  data: {
+                                    projectId,
+                                    role: role as
+                                      | "viewer"
+                                      | "editor"
+                                      | "manager",
+                                    userId: m.userId,
+                                  },
+                                }),
+                              "Role updated"
+                            )
+                          }
+                          value={m.role}
+                        />
+                      </div>
+                      <Button
+                        aria-label={`Remove ${m.name}`}
+                        onClick={() =>
+                          run(
+                            () =>
+                              removeMember({
+                                data: { projectId, userId: m.userId },
+                              }),
+                            "Member removed"
+                          )
+                        }
+                        size="icon-sm"
+                        variant="ghost"
+                      >
+                        <IconTrash />
+                      </Button>
+                    </>
+                  )}
                 </ItemActions>
               </Item>
             ))}
