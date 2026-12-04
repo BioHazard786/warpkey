@@ -347,19 +347,45 @@ const pruneVersions = (db: Db, credentialId: string) =>
       )
     );
 
+/** The values someone could have copied and reused, blanks and absences alike. */
+const mainValues = (s: SecretPayload) =>
+  JSON.stringify(
+    [s.password, s.apiKey, s.privateKey, s.env].map((v) => v || null)
+  );
+
+/** Rotating means replacing those; a credential with none is rotated by any change. */
+const rotates = (before: SecretPayload, after: SecretPayload) =>
+  mainValues(before) === mainValues({}) ||
+  mainValues(before) !== mainValues(after);
+
 export const updateCredential = async (
   db: Db,
   ring: KeyRing,
   actor: Actor,
   credentialId: string,
-  rawPatch: CredentialPatch
+  rawPatch: CredentialPatch,
+  { restoring = false } = {}
 ): Promise<void> => {
   await assertCredentialPermission(db, actor, credentialId, "editor");
   const patch = parseOrThrow(credentialPatchSchema.safeParse(rawPatch));
   const row = await loadRow(db, credentialId);
 
+  // Forms send the whole secret back on every save, so compare before acting on it.
+  const before = patch.secret
+    ? parseOrThrow(
+        secretPayloadSchema.safeParse(
+          JSON.parse(await decryptSecret(ring, blobOf(row), credentialId))
+        )
+      )
+    : null;
+  const secret =
+    JSON.stringify(patch.secret) === JSON.stringify(before)
+      ? undefined
+      : patch.secret;
+
   const changed = Object.keys(patch).filter(
-    (k) => patch[k as keyof typeof patch] !== undefined
+    (k) =>
+      patch[k as keyof typeof patch] !== undefined && (k !== "secret" || secret)
   );
   const statements = [];
 
@@ -383,7 +409,7 @@ export const updateCredential = async (
     set.rotateBy = patch.rotateBy;
   }
 
-  if (patch.secret) {
+  if (before && secret) {
     statements.push(
       db.insert(credentialVersion).values({
         credentialId,
@@ -393,14 +419,18 @@ export const updateCredential = async (
     );
     Object.assign(
       set,
-      await encryptSecret(ring, JSON.stringify(patch.secret), credentialId),
-      { attachments: attachmentMeta(patch.secret), needsRotation: false }
+      await encryptSecret(ring, JSON.stringify(secret), credentialId),
+      { attachments: attachmentMeta(secret) }
     );
+    // Putting an old value back is the opposite of rotating it.
+    if (!restoring && rotates(before, secret)) {
+      set.needsRotation = false;
+    }
   }
   statements.push(
     db.update(credential).set(set).where(eq(credential.id, credentialId))
   );
-  if (patch.secret) {
+  if (secret) {
     statements.push(pruneVersions(db, credentialId));
   }
   statements.push(
@@ -452,7 +482,14 @@ export const restoreVersion = async (
   }
   const json = await decryptSecret(ring, blobOf(version), version.credentialId);
   const secret = parseOrThrow(secretPayloadSchema.safeParse(JSON.parse(json)));
-  await updateCredential(db, ring, actor, version.credentialId, { secret });
+  await updateCredential(
+    db,
+    ring,
+    actor,
+    version.credentialId,
+    { secret },
+    { restoring: true }
+  );
   const row = await loadRow(db, version.credentialId);
   await auditInsert(db, {
     action: "credential.restore",

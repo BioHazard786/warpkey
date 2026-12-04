@@ -58,6 +58,31 @@ describe("credentials", () => {
     return { owner, p };
   };
 
+  /** A credential flagged for rotation, e.g. because someone who saw it left. */
+  const flagged = async (secret?: Record<string, unknown>) => {
+    const { owner, p } = await setup();
+    const actor = actorOf(owner);
+    const { id } = await createCredential(
+      t.db,
+      ring,
+      actor,
+      p.id,
+      input(secret ? { secret } : {})
+    );
+    await t.db
+      .update(credential)
+      .set({ needsRotation: true })
+      .where(eq(credential.id, id));
+    const isFlagged = async () => {
+      const [row] = await t.db
+        .select()
+        .from(credential)
+        .where(eq(credential.id, id));
+      return row.needsRotation;
+    };
+    return { actor, id, isFlagged };
+  };
+
   describe(importCredentials, () => {
     it("encrypts every row and audits the import once", async () => {
       const { owner, p } = await setup();
@@ -436,6 +461,47 @@ describe("credentials", () => {
       await restoreVersion(t.db, ring, actorOf(owner), version.id);
       const secret = await revealCredential(t.db, ring, actorOf(owner), id);
       expect(secret.password).toBe("original");
+    });
+
+    it("treats an unchanged secret sent back with an edit as no change to it", async () => {
+      const { actor, id, isFlagged } = await flagged();
+      await updateCredential(t.db, ring, actor, id, {
+        secret: { notes: "the staging box", password: "hunter2" },
+        title: "Renamed",
+      });
+      await expect(isFlagged()).resolves.toBeTruthy();
+      await expect(listVersions(t.db, actor, id)).resolves.toHaveLength(0);
+    });
+
+    it("keeps needsRotation when only the notes around a password change", async () => {
+      const { actor, id, isFlagged } = await flagged();
+      await updateCredential(t.db, ring, actor, id, {
+        secret: { notes: "moved to rack 2", password: "hunter2" },
+      });
+      await expect(isFlagged()).resolves.toBeTruthy();
+      await expect(listVersions(t.db, actor, id)).resolves.toHaveLength(1);
+    });
+
+    it("clears needsRotation when a credential that is only notes changes", async () => {
+      const { actor, id, isFlagged } = await flagged({ notes: "door 1234" });
+      await updateCredential(t.db, ring, actor, id, {
+        secret: { notes: "door 9876" },
+      });
+      await expect(isFlagged()).resolves.toBeFalsy();
+    });
+
+    it("does not count restoring an old value as rotating it", async () => {
+      const { actor, id, isFlagged } = await flagged();
+      await updateCredential(t.db, ring, actor, id, {
+        secret: { password: "second" },
+      });
+      await t.db
+        .update(credential)
+        .set({ needsRotation: true })
+        .where(eq(credential.id, id));
+      const [version] = await listVersions(t.db, actor, id);
+      await restoreVersion(t.db, ring, actor, version.id);
+      await expect(isFlagged()).resolves.toBeTruthy();
     });
 
     it("clears needsRotation when the secret changes", async () => {

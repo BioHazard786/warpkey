@@ -195,6 +195,8 @@ const Form = ({
           apiKey: v.apiKey || undefined,
           attachments: attachments.length > 0 ? attachments : undefined,
           env: v.env || undefined,
+          // The form can't edit custom fields, but saving must not drop them.
+          fields: initialSecret.fields,
           notes: v.notes || undefined,
           password: v.password || undefined,
           privateKey: v.privateKey || undefined,
