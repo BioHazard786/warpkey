@@ -28,6 +28,13 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -92,5 +99,28 @@ fun PrimaryButton(text: String, loading: Boolean, onClick: () -> Unit, enabled: 
 fun ErrorText(message: String?) {
   if (message != null) {
     Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+  }
+}
+
+/** A row of joined toggles where exactly one is picked. */
+@Composable
+fun <T> ConnectedChoice(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+  Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+    options.forEachIndexed { index, option ->
+      ToggleButton(
+        checked = option == selected,
+        onCheckedChange = { onSelect(option) },
+        shapes =
+          when (index) {
+            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+          },
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+      ) {
+        Text(label(option), maxLines = 1)
+      }
+    }
   }
 }

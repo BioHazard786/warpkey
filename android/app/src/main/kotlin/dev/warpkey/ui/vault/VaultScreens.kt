@@ -16,6 +16,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import dev.warpkey.data.atLeast
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,9 +65,30 @@ fun ProjectsScreen(loader: Loader<List<Project>>, host: String, onLock: () -> Un
 }
 
 @Composable
-fun ProjectScreen(loader: Loader<ProjectDetail>, name: String, onBack: () -> Unit, onOpen: (id: String, title: String) -> Unit) {
+fun ProjectScreen(
+  loader: Loader<ProjectDetail>,
+  name: String,
+  onBack: () -> Unit,
+  onOpen: (id: String, title: String) -> Unit,
+  onCreate: () -> Unit,
+) {
   var type by rememberSaveable { mutableStateOf<String?>(null) }
-  Page(name, loader, onBack = onBack) { detail ->
+  val state by loader.state.collectAsStateWithLifecycle()
+  Page(
+    name,
+    loader,
+    onBack = onBack,
+    floating = {
+      if (atLeast(state.data?.project?.permission, "editor")) {
+        ExtendedFloatingActionButton(
+          onClick = onCreate,
+          // The button hides its text from screen readers, so the icon has to name it.
+          icon = { Icon(Icons.Filled.Add, contentDescription = "New credential") },
+          text = { Text("New credential") },
+        )
+      }
+    },
+  ) { detail ->
     val present = detail.credentials.map { it.type }.distinct()
     val selected = type?.takeIf { it in present }
     typeFilter(present, selected) { type = it }

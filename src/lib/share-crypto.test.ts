@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { decryptShare, encryptShare } from "./share-crypto";
+import { formatShareText } from "./share-text";
+import vector from "./share-vector.json";
 
 describe("share crypto", () => {
+  // The Android port is tested against this same file, so the two can't drift.
+  it("matches the shared test vector", async () => {
+    expect(formatShareText(vector.credential, vector.secret)).toBe(
+      vector.plaintext
+    );
+    await expect(decryptShare(vector, vector.key)).resolves.toBe(
+      vector.plaintext
+    );
+  });
+
   it("round-trips unicode and large payloads", async () => {
     const text = `pässwörd 🔑 ${"x".repeat(60_000)}`;
     const { key, ...blob } = await encryptShare(text);

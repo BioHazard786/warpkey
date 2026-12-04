@@ -8,6 +8,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import dev.warpkey.ui.editor.EditorViewModel
+import dev.warpkey.ui.editor.EditorScreen
+import dev.warpkey.data.credentialDetail
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,6 +44,9 @@ private sealed interface Route {
   data class Project(val id: String, val name: String) : Route
 
   data class Credential(val id: String, val title: String) : Route
+
+  /** The form: a new credential when [credentialId] is null. */
+  data class Editor(val projectId: String, val credentialId: String?) : Route
 }
 
 private enum class Tab(val route: Route, val label: String, val icon: ImageVector) {
@@ -66,7 +75,11 @@ fun HomeScreen(app: App, api: WarpkeyApi) {
     entries.add(Route.Credential(id, title))
   }
 
+  val adaptive = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+
   NavigationSuiteScaffold(
+    // No tabs over the form: switching tab would throw the draft away without asking.
+    layoutType = if (entries.lastOrNull() is Route.Editor) NavigationSuiteType.None else adaptive,
     navigationSuiteItems = {
       for (tab in Tab.entries) {
         item(
@@ -107,14 +120,28 @@ fun HomeScreen(app: App, api: WarpkeyApi) {
           }
           entry<Route.Settings> { SettingsScreen(app, api, viewModel { Loader { api.account() } }) }
           entry<Route.Project> { route ->
-            ProjectScreen(viewModel { Loader { api.project(route.id) } }, route.name, back, ::openCredential)
+            ProjectScreen(
+              viewModel { Loader { api.project(route.id) } },
+              route.name,
+              back,
+              ::openCredential,
+              onCreate = { entries.add(Route.Editor(route.id, null)) },
+            )
           }
           entry<Route.Credential> { route ->
             CredentialScreen(
-              viewModel(key = "meta") { Loader { api.credential(route.id) } },
+              viewModel(key = "meta") { Loader { api.credentialDetail(route.id) } },
               viewModel { CredentialViewModel(app, api, route.id) },
               route.title,
               back,
+              onEdit = { entries.add(Route.Editor(it.projectId, it.id)) },
+            )
+          }
+          entry<Route.Editor> { route ->
+            EditorScreen(
+              viewModel { EditorViewModel(app, api, route.projectId, route.credentialId) },
+              // Only while the form is still on top: a late callback mustn't pop what's under it.
+              onClose = { if (entries.lastOrNull() == route) back() },
             )
           }
         },

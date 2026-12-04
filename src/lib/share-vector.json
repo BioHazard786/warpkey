@@ -1,0 +1,22 @@
+{
+  "credential": {
+    "title": "Hosting",
+    "url": "https://h.test",
+    "username": "me"
+  },
+  "secret": {
+    "fields": [
+      {
+        "label": "PIN",
+        "value": "1234"
+      }
+    ],
+    "notes": "line one\nline two",
+    "password": "pässwörd 🔑",
+    "totpSecret": "JBSWY3DPEHPK3PXP"
+  },
+  "plaintext": "Hosting\nURL: https://h.test\nUsername: me\nPassword: pässwörd 🔑\nPIN: 1234\nNotes:\nline one\nline two",
+  "ciphertext": "jzMPNe8rhWYi+rVoxYB+eWvH9IXaWw6w+AbDqHcABAID75MWltjEf+iR8wa3HxwbN5WBqo3o2YwZruDjSadGfNPpWjtoJaaXZak3XVUtoIGVbOhGRzeT3+AD5yqdfmi4fXt7/eDHs9C3+IHyRgFPUlLTkJNp",
+  "iv": "AYmMA+wMTCWhp2Fm",
+  "key": "y2L7Wzg3Ej11GJ9ElQd7Pbp9cQqUYaJpKD2O1UfrZk0"
+}

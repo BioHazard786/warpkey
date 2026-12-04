@@ -21,6 +21,18 @@ import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import dev.warpkey.data.atLeast
+import dev.warpkey.data.Version
+import dev.warpkey.data.CredentialDetail
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,12 +70,61 @@ private const val MASK = "••••••••••"
 fun formatDate(iso: String): String =
   DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(Instant.parse(iso))
 
+fun formatDateTime(iso: String): String =
+  DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+    .withZone(ZoneId.systemDefault())
+    .format(Instant.parse(iso))
+
 @Composable
-fun CredentialScreen(loader: Loader<Credential>, vm: CredentialViewModel, title: String, onBack: () -> Unit) {
+fun CredentialScreen(
+  loader: Loader<CredentialDetail>,
+  vm: CredentialViewModel,
+  title: String,
+  onBack: () -> Unit,
+  onEdit: (Credential) -> Unit,
+) {
   val secrets by vm.secrets.state.collectAsStateWithLifecycle()
+  val share by vm.share.collectAsStateWithLifecycle()
+  val deleted by vm.deleted.collectAsStateWithLifecycle()
   val meta by loader.state.collectAsStateWithLifecycle()
   val view = LocalView.current
-  val type = meta.data?.let { credentialType(it.type) }
+  val current = meta.data?.credential
+  val type = current?.let { credentialType(it.type) }
+  var confirmDelete by remember { mutableStateOf(false) }
+  var restoring by remember { mutableStateOf<Version?>(null) }
+
+  LaunchedEffect(deleted) { if (deleted) onBack() }
+
+  if (current != null) {
+    if (confirmDelete) {
+      ConfirmDialog(
+        "Delete ${current.title}?",
+        "This permanently removes the credential and its history. It can't be undone.",
+        "Delete",
+        onConfirm = vm::delete,
+        onDismiss = { confirmDelete = false },
+      )
+    }
+    share?.let {
+      ShareDialog(
+        current.title,
+        it,
+        onCreate = { views, ttl -> vm.createShare(current, views, ttl) },
+        onOffered = vm::offered,
+        onCopy = { link -> vm.copy("Share link", link) },
+        onDismiss = vm::closeShare,
+      )
+    }
+  }
+  restoring?.let { version ->
+    ConfirmDialog(
+      "Restore this version?",
+      "The secret replaced on ${formatDateTime(version.createdAt)} comes back. Today's is kept in the history.",
+      "Restore",
+      onConfirm = { loader.change { vm.restore(version.id) } },
+      onDismiss = { restoring = null },
+    )
+  }
 
   // Revealed secrets don't wait around: not in the background, behind the lock screen, or off screen.
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.secrets.hide() }
@@ -81,29 +142,38 @@ fun CredentialScreen(loader: Loader<Credential>, vm: CredentialViewModel, title:
     }
 
   Page(
-    title,
+    current?.title ?: title,
     loader,
     subtitle = type?.label,
     onBack = onBack,
     floating = {
-      if (type != null) {
-        SecretActions(
-          type,
-          secrets,
-          onToggle = {
-            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            if (secrets.secret == null) vm.secrets.reveal() else vm.secrets.hide()
-          },
-          onCopy = {
-            vm.secrets.borrow { secret ->
-              val value = secret.primary
-              if (value != null) copy(type.primary.orEmpty(), value) else vm.tell("No ${type.primary} is saved here.")
-            }
-          },
-        )
+      if (current != null && type != null) {
+        HorizontalFloatingToolbar(expanded = true) {
+          SecretActions(
+            type,
+            secrets,
+            onToggle = {
+              view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+              if (secrets.secret == null) vm.secrets.reveal() else vm.secrets.hide()
+            },
+            onCopy = {
+              vm.secrets.borrow { secret ->
+                val value = secret.primary
+                if (value != null) copy(type.primary.orEmpty(), value) else vm.tell("No ${type.primary} is saved here.")
+              }
+            },
+          )
+          IconButton(onClick = vm::openShare) { Icon(Icons.Filled.Share, contentDescription = "Share link") }
+          if (atLeast(current.permission, "editor") && type != CredentialType.Other) {
+            IconButton(onClick = { onEdit(current) }) { Icon(Icons.Filled.Edit, contentDescription = "Edit") }
+          }
+          if (atLeast(current.permission, "manager")) {
+            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Delete") }
+          }
+        }
       }
     },
-  ) { credential ->
+  ) { (credential, versions) ->
     val kind = credentialType(credential.type)
     if (credential.needsRotation) {
       item { Text("Needs rotation", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge) }
@@ -143,6 +213,14 @@ fun CredentialScreen(loader: Loader<Credential>, vm: CredentialViewModel, title:
         },
       )
     }
+    if (versions.isNotEmpty()) item { SectionTitle("Previous versions") }
+    items(versions, key = { it.id }) { version ->
+      CardRow(
+        formatDateTime(version.createdAt),
+        "Replaced",
+        trailing = { TextButton(onClick = { restoring = version }) { Text("Restore") } },
+      )
+    }
     item {
       Text(
         "Updated ${formatDate(credential.updatedAt)}",
@@ -167,9 +245,9 @@ private fun SecretActions(type: CredentialType, state: SecretSession.State, onTo
   }
   SplitButtonLayout(
     leadingButton = {
-      SplitButtonDefaults.LeadingButton(onClick = onCopy) {
+      SplitButtonDefaults.LeadingButton(onClick = onCopy, modifier = Modifier.semantics { contentDescription = "Copy $primary" }) {
         Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-        Text("Copy $primary")
+        Text("Copy")
       }
     },
     trailingButton = {

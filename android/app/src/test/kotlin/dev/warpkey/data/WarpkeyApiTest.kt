@@ -114,4 +114,17 @@ class WarpkeyApiTest {
     assertEquals("DELETE", request.method)
     assertEquals("/api/v1/sessions/s9", request.url.encodedPath)
   }
+
+  @Test fun editsAndDeletesUseTheirOwnVerbs() = runTest {
+    token = "t1"
+    reply(200, """{"ok":true}""")
+    reply(200, """{"ok":true}""")
+    api.updateCredential("c1", Draft(title = "x").body(Draft()))
+    api.deleteCredential("c1")
+    val patch = server.takeRequest()
+    assertEquals("PATCH", patch.method)
+    assertEquals("/api/v1/credentials/c1", patch.url.encodedPath)
+    assertEquals("""{"patch":{"title":"x","type":"login","url":"","username":"","tags":[]}}""", patch.body?.utf8())
+    assertEquals("DELETE", server.takeRequest().method)
+  }
 }

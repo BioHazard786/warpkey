@@ -35,6 +35,8 @@ Windows are marked secure (no screenshots or screen recording). To take screensh
 - The session token is encrypted with an Android Keystore key that works only straight after a biometric or screen-lock check.
 - The app locks when the screen turns off and after 5 idle minutes.
 - Nothing is backed up or transferred to another device.
+- Revealed secrets are dropped when you leave the screen. A create or edit form is the exception: it stays in memory, behind the app lock, so you can fetch values from other apps.
+- Share links are encrypted on the phone; `src/lib/share-vector.json` keeps that code in step with the web.
 - Signing out from the lock screen forgets the token on the phone; the server session expires on its own (7 days) or can be revoked from the web.
 
 Google Sans Flex is bundled under the SIL Open Font License (`app/src/main/assets/licenses/`).

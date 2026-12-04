@@ -7,6 +7,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -20,6 +23,8 @@ class ApiException(val status: Int, val code: String, message: String) : Excepti
 private const val NOT_WARPKEY = "That server didn't answer like Warpkey. Check the address."
 private const val NO_TWO_FACTOR = "This account asks for a two-factor code, which the app can't enter yet. Use the web app for now."
 private const val PEEK_BYTES = 64 * 1024L
+private val JSON_TYPE = "application/json".toMediaType()
+private val EMPTY = ByteArray(0).toRequestBody()
 
 class WarpkeyApi(
   private val server: HttpUrl,
@@ -78,11 +83,35 @@ class WarpkeyApi(
   suspend fun attachment(credentialId: String, index: Int): AttachmentFile =
     ask("api/v1/credentials/$credentialId/attachments/$index")
 
+  suspend fun createCredential(projectId: String, input: JsonObject): String =
+    ask<Created>("api/v1/projects/$projectId/credentials", JsonObject(mapOf("input" to input))).id
+
+  suspend fun updateCredential(id: String, patch: JsonObject) {
+    authed(call("api/v1/credentials/$id", "PATCH", JsonObject(mapOf("patch" to patch)))) {}
+  }
+
+  suspend fun deleteCredential(id: String) = authed(call("api/v1/credentials/$id", "DELETE")) {}
+
+  suspend fun versions(credentialId: String): List<Version> = get("api/v1/credentials/$credentialId/versions")
+
+  suspend fun restoreVersion(versionId: Long) = authed(post("api/v1/versions/$versionId/restore", "{}")) {}
+
+  /** Stores an already encrypted share and returns its id. The key is never part of this call. */
+  suspend fun createShare(credentialId: String, sealed: SealedShare, maxViews: Int, ttlMillis: Long): String {
+    val body = buildJsonObject {
+      put("ciphertext", sealed.ciphertext)
+      put("iv", sealed.iv)
+      put("maxViews", maxViews)
+      put("ttlMs", ttlMillis)
+    }
+    return ask<Created>("api/v1/credentials/$credentialId/shares", body).id
+  }
+
   suspend fun searchIndex(): SearchIndex = get("api/v1/search-index")
 
   suspend fun sessions(): List<DeviceSession> = get("api/v1/sessions")
 
-  suspend fun revokeSession(id: String) = authed(request("api/v1/sessions/$id").header("Origin", origin).delete()) {}
+  suspend fun revokeSession(id: String) = authed(call("api/v1/sessions/$id", "DELETE")) {}
 
   private fun request(path: String) =
     Request.Builder()
@@ -91,11 +120,15 @@ class WarpkeyApi(
 
   // Better Auth rejects some requests that carry no Origin; ours is the server itself.
   private fun post(path: String, body: String) =
-    request(path).header("Origin", origin).post(body.toRequestBody("application/json".toMediaType()))
+    request(path).header("Origin", origin).post(body.toRequestBody(JSON_TYPE))
+
+  private fun call(path: String, method: String, body: JsonObject? = null) =
+    request(path).header("Origin", origin).method(method, body?.toString()?.toRequestBody(JSON_TYPE) ?: EMPTY)
 
   private suspend inline fun <reified T> get(path: String): T = authed(request(path)) { decode<T>(it) }
 
-  private suspend inline fun <reified T> ask(path: String): T = authed(post(path, "{}")) { decode<T>(it) }
+  private suspend inline fun <reified T> ask(path: String, body: JsonObject? = null): T =
+    authed(post(path, body?.toString() ?: "{}")) { decode<T>(it) }
 
   private inline fun <reified T> decode(response: Response): T = json.decodeFromString<T>(response.body.string())
 
