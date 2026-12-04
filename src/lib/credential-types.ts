@@ -77,6 +77,13 @@ export const credentialInputSchema = z.object({
 });
 export type CredentialInput = z.input<typeof credentialInputSchema>;
 
+// Kept small: each row is one D1 query, and a free-plan request may run 50.
+export const IMPORT_BATCH = 25;
+export const importBatchSchema = z
+  .array(credentialInputSchema)
+  .min(1)
+  .max(IMPORT_BATCH);
+
 export const credentialPatchSchema = credentialInputSchema
   .partial()
   .extend({ tags: credentialInputSchema.shape.tags.optional() });

@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { user } from "@/db/auth-schema";
+import { session, user } from "@/db/auth-schema";
 import { authLink } from "@/db/schema";
+import { parseTotpSecret, totp } from "@/server/totp";
 import { createTestDb } from "@/test/db";
 import type { TestDb } from "@/test/db";
 import { makeLink, makeUser } from "@/test/factories";
@@ -10,6 +11,15 @@ import { makeLink, makeUser } from "@/test/factories";
 import { createAuth } from "./auth-factory";
 
 const PASSWORD = "correct horse battery";
+
+/** The cookies a response set, ready to send back. */
+const headersFrom = (response: Response) =>
+  new Headers({
+    cookie: response.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; "),
+  });
 
 describe("auth signup gating (integration)", () => {
   let t: TestDb;
@@ -126,5 +136,34 @@ describe("auth signup gating (integration)", () => {
     const { github, google } = withProviders.options.socialProviders ?? {};
     expect(google?.overrideUserInfoOnSignIn).toBeTruthy();
     expect(github?.overrideUserInfoOnSignIn).toBeTruthy();
+  });
+
+  it("requires the passkey to verify the person, not just their presence", async () => {
+    const options = await auth.api.generatePasskeyAuthenticationOptions();
+    expect(options).toMatchObject({
+      rpId: "localhost",
+      userVerification: "required",
+    });
+  });
+
+  it("gives a two-factor account no session on the password alone", async () => {
+    const signedUp = await auth.api.signUpEmail({
+      asResponse: true,
+      body: { email: "owner@x.com", name: "Owner", password: PASSWORD },
+    });
+    const headers = headersFrom(signedUp);
+    const { totpURI } = (await auth.api.enableTwoFactor({
+      body: { password: PASSWORD },
+      headers,
+    })) as { totpURI: string };
+    const { secret } = parseTotpSecret(totpURI);
+    await auth.api.verifyTOTP({ body: { code: await totp(secret) }, headers });
+    await t.db.delete(session);
+
+    const result = await auth.api.signInEmail({
+      body: { email: "owner@x.com", password: PASSWORD },
+    });
+    expect(result).toMatchObject({ twoFactorRedirect: true });
+    await expect(t.db.select().from(session)).resolves.toStrictEqual([]);
   });
 });

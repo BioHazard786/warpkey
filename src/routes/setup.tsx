@@ -1,3 +1,4 @@
+import { IconUser } from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,7 +26,7 @@ const SetupPage = () => {
         await signUp({
           data: { ...value, setupToken: value.setupToken || undefined },
         });
-        await router.navigate({ to: "/" });
+        await router.navigate({ to: "/welcome" });
       } catch (error) {
         notifyError(error);
       }
@@ -46,7 +47,9 @@ const SetupPage = () => {
         >
           <FieldGroup>
             <form.Field name="name" validators={{ onBlur: z.string().min(1) }}>
-              {(field) => <TextField field={field} label="Name" />}
+              {(field) => (
+                <TextField field={field} icon={<IconUser />} label="Name" />
+              )}
             </form.Field>
             <form.Field name="email" validators={{ onBlur: z.email() }}>
               {(field) => (

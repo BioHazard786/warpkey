@@ -1,7 +1,19 @@
-import { IconFile, IconSparkles, IconX } from "@tabler/icons-react";
+import {
+  IconCursorText,
+  IconFile,
+  IconKey,
+  IconLock,
+  IconShieldLock,
+  IconSparkles,
+  IconTags,
+  IconUser,
+  IconWorld,
+  IconX,
+} from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { z } from "zod";
 
 import { TextAreaField, TextField } from "@/components/form-fields";
@@ -18,12 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { InputGroupButton } from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -75,6 +82,83 @@ interface FormProps extends Omit<Props, "open"> {
 
 const toDateInput = (d: Date | string | null | undefined) =>
   d ? new Date(d).toISOString().slice(0, 10) : "";
+
+const AttachmentsField = ({
+  attachments,
+  setAttachments,
+}: {
+  attachments: Attachments;
+  setAttachments: Dispatch<SetStateAction<Attachments>>;
+}) => {
+  const addFiles = async (files: FileList | null) => {
+    const next = [...attachments];
+    for (const file of files ?? []) {
+      if (next.length >= MAX_ATTACHMENTS) {
+        notifyError(
+          new Error(`At most ${MAX_ATTACHMENTS} files per credential.`)
+        );
+        break;
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        notifyError(
+          new Error(`${file.name} is over ${MAX_ATTACHMENT_BYTES / 1024}KB.`)
+        );
+        continue;
+      }
+      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- files are tiny and few
+      const data = await fileToBase64(file);
+      next.push({
+        data,
+        mime: file.type || "application/octet-stream",
+        name: file.name,
+      });
+    }
+    setAttachments(next);
+  };
+
+  return (
+    <Field>
+      <FieldLabel htmlFor="files">Files</FieldLabel>
+      <Input
+        id="files"
+        multiple
+        onChange={(e) => {
+          addFiles(e.target.files);
+          e.target.value = "";
+        }}
+        type="file"
+      />
+      {attachments.length > 0 ? (
+        <AttachmentGroup>
+          {attachments.map((file, i) => (
+            // oxlint-disable-next-line react-doctor/no-array-index-as-key -- attachments have no id; names can repeat
+            <Attachment key={`${file.name}-${i}`}>
+              <AttachmentMedia>
+                <IconFile />
+              </AttachmentMedia>
+              <AttachmentContent>
+                <AttachmentTitle>{file.name}</AttachmentTitle>
+                <AttachmentDescription>
+                  {Math.ceil(base64Bytes(file.data) / 1024)} KB
+                </AttachmentDescription>
+              </AttachmentContent>
+              <AttachmentActions>
+                <AttachmentAction
+                  aria-label={`Remove ${file.name}`}
+                  onClick={() =>
+                    setAttachments((a) => a.filter((_, idx) => idx !== i))
+                  }
+                >
+                  <IconX />
+                </AttachmentAction>
+              </AttachmentActions>
+            </Attachment>
+          ))}
+        </AttachmentGroup>
+      ) : null}
+    </Field>
+  );
+};
 
 const Form = ({
   credential,
@@ -138,32 +222,6 @@ const Form = ({
     },
   });
 
-  const addFiles = async (files: FileList | null) => {
-    const next = [...attachments];
-    for (const file of files ?? []) {
-      if (next.length >= MAX_ATTACHMENTS) {
-        notifyError(
-          new Error(`At most ${MAX_ATTACHMENTS} files per credential.`)
-        );
-        break;
-      }
-      if (file.size > MAX_ATTACHMENT_BYTES) {
-        notifyError(
-          new Error(`${file.name} is over ${MAX_ATTACHMENT_BYTES / 1024}KB.`)
-        );
-        continue;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- files are tiny and few
-      const data = await fileToBase64(file);
-      next.push({
-        data,
-        mime: file.type || "application/octet-stream",
-        name: file.name,
-      });
-    }
-    setAttachments(next);
-  };
-
   return (
     <form
       className="flex flex-col gap-4 overflow-y-auto p-4"
@@ -206,7 +264,9 @@ const Form = ({
           name="title"
           validators={{ onBlur: z.string().trim().min(1) }}
         >
-          {(field) => <TextField field={field} label="Title" />}
+          {(field) => (
+            <TextField field={field} icon={<IconCursorText />} label="Title" />
+          )}
         </form.Field>
 
         <form.Subscribe selector={(s) => s.values.type}>
@@ -217,43 +277,45 @@ const Form = ({
                 {meta.plain.includes("url") ? (
                   <form.Field name="url">
                     {(field) => (
-                      <TextField field={field} label={meta.urlLabel} />
+                      <TextField
+                        field={field}
+                        icon={<IconWorld />}
+                        label={meta.urlLabel}
+                      />
                     )}
                   </form.Field>
                 ) : null}
                 {meta.plain.includes("username") ? (
                   <form.Field name="username">
-                    {(field) => <TextField field={field} label="Username" />}
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        icon={<IconUser />}
+                        label="Username"
+                      />
+                    )}
                   </form.Field>
                 ) : null}
                 {meta.secrets.includes("password") ? (
                   <form.Field name="password">
                     {(field) => (
-                      <Field>
-                        <FieldLabel htmlFor="password">
-                          {SECRET_LABELS.password}
-                        </FieldLabel>
-                        <InputGroup>
-                          <InputGroupInput
-                            autoComplete="off"
-                            id="password"
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            type="text"
-                            value={field.state.value}
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupButton
-                              aria-label="Generate password"
-                              onClick={() =>
-                                field.handleChange(generatePassword())
-                              }
-                              size="icon-xs"
-                            >
-                              <IconSparkles />
-                            </InputGroupButton>
-                          </InputGroupAddon>
-                        </InputGroup>
-                      </Field>
+                      <TextField
+                        autoComplete="off"
+                        field={field}
+                        icon={<IconLock />}
+                        label={SECRET_LABELS.password}
+                        trailing={
+                          <InputGroupButton
+                            aria-label="Generate password"
+                            onClick={() =>
+                              field.handleChange(generatePassword())
+                            }
+                            size="icon-xs"
+                          >
+                            <IconSparkles />
+                          </InputGroupButton>
+                        }
+                      />
                     )}
                   </form.Field>
                 ) : null}
@@ -264,6 +326,7 @@ const Form = ({
                         autoComplete="off"
                         description="Base32 secret or an otpauth:// link."
                         field={field}
+                        icon={<IconShieldLock />}
                         label={SECRET_LABELS.totpSecret}
                       />
                     )}
@@ -275,6 +338,7 @@ const Form = ({
                       <TextField
                         autoComplete="off"
                         field={field}
+                        icon={<IconKey />}
                         label={SECRET_LABELS.apiKey}
                       />
                     )}
@@ -316,6 +380,7 @@ const Form = ({
             <TextField
               description="Comma-separated, e.g. wordpress, production"
               field={field}
+              icon={<IconTags />}
               label="Tags"
             />
           )}
@@ -331,45 +396,10 @@ const Form = ({
           )}
         </form.Field>
 
-        <Field>
-          <FieldLabel htmlFor="files">Files</FieldLabel>
-          <Input
-            id="files"
-            multiple
-            onChange={(e) => {
-              addFiles(e.target.files);
-              e.target.value = "";
-            }}
-            type="file"
-          />
-          {attachments.length > 0 ? (
-            <AttachmentGroup>
-              {attachments.map((file, i) => (
-                <Attachment key={`${file.name}-${i}`}>
-                  <AttachmentMedia>
-                    <IconFile />
-                  </AttachmentMedia>
-                  <AttachmentContent>
-                    <AttachmentTitle>{file.name}</AttachmentTitle>
-                    <AttachmentDescription>
-                      {Math.ceil(base64Bytes(file.data) / 1024)} KB
-                    </AttachmentDescription>
-                  </AttachmentContent>
-                  <AttachmentActions>
-                    <AttachmentAction
-                      aria-label={`Remove ${file.name}`}
-                      onClick={() =>
-                        setAttachments((a) => a.filter((_, idx) => idx !== i))
-                      }
-                    >
-                      <IconX />
-                    </AttachmentAction>
-                  </AttachmentActions>
-                </Attachment>
-              ))}
-            </AttachmentGroup>
-          ) : null}
-        </Field>
+        <AttachmentsField
+          attachments={attachments}
+          setAttachments={setAttachments}
+        />
 
         <form.Subscribe selector={(s) => s.isSubmitting}>
           {(submitting) => (

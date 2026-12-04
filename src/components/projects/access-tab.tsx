@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
+import { Section } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -100,14 +101,15 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
   };
 
   // Owners/admins already see every project, so they're not assignable here.
-  const assignable = data.users
-    .filter((u) => u.role !== "owner" && u.role !== "admin")
-    .map((u) => ({ label: `${u.name} (${u.email})`, value: u.id }));
+  const assignable = data.users.flatMap((u) =>
+    u.role === "owner" || u.role === "admin"
+      ? []
+      : [{ label: `${u.name} (${u.email})`, value: u.id }]
+  );
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium">Project members</h2>
+      <Section title="Project members">
         <p className="text-muted-foreground text-xs">
           Members see every credential in this project at their role. Owners and
           admins always have full access.
@@ -208,10 +210,9 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
             Add
           </Button>
         </FieldGroup>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium">Shared credentials</h2>
+      <Section title="Shared credentials">
         <p className="text-muted-foreground text-xs">
           Give someone access to a single credential without the whole project.
         </p>
@@ -301,7 +302,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
             Share
           </Button>
         </FieldGroup>
-      </section>
+      </Section>
     </div>
   );
 };

@@ -8,6 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
 import { CopyBlock } from "@/components/copy-block";
+import { LocalTime } from "@/components/local-time";
 import {
   Attachment,
   AttachmentAction,
@@ -35,7 +36,7 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace";
-import { formatDate, formatDateTime, TYPE_META } from "@/lib/credential-labels";
+import { TYPE_META } from "@/lib/credential-labels";
 import type { SecretPayload } from "@/lib/credential-types";
 import { notifyError, notifySuccess } from "@/lib/errors";
 import { downloadBase64 } from "@/lib/files";
@@ -95,6 +96,7 @@ const AttachmentList = ({
 }) => (
   <div className="flex flex-col gap-2">
     {credential.attachments.map((file, index) => (
+      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- attachments have no id; names can repeat
       <Attachment className="w-full" key={`${file.name}-${index}`}>
         <AttachmentMedia>
           <IconFile />
@@ -137,7 +139,9 @@ const VersionList = ({
               <TraceIcon>
                 <IconHistory />
               </TraceIcon>
-              <TraceTitle>{formatDateTime(v.createdAt)}</TraceTitle>
+              <TraceTitle>
+                <LocalTime date={v.createdAt} />
+              </TraceTitle>
               <TraceDescription>replaced</TraceDescription>
             </TraceLine>
             <Button onClick={() => onRestore(v.id)} size="xs" variant="ghost">
@@ -230,7 +234,7 @@ const SheetBody = ({
       <SheetHeader>
         <SheetTitle>{credential.title}</SheetTitle>
         <SheetDescription>
-          {meta.label} · updated {formatDateTime(credential.updatedAt)}
+          {meta.label} · updated <LocalTime date={credential.updatedAt} />
         </SheetDescription>
       </SheetHeader>
 
@@ -245,7 +249,7 @@ const SheetBody = ({
         ) : null}
         {credential.rotateBy ? (
           <p className="text-muted-foreground text-xs">
-            Rotate by {formatDate(credential.rotateBy)}
+            Rotate by <LocalTime date={credential.rotateBy} dateOnly />
           </p>
         ) : null}
         {credential.url ? (

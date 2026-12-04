@@ -88,6 +88,30 @@ describe(getSearchIndex, () => {
     expect(index.credentials.map((c) => c.title)).toStrictEqual(["Legacy"]);
   });
 
+  it("merges membership and direct grants without duplicates", async () => {
+    const { acme, dns, owner, ownerActor } = await seed();
+    const other = await makeProject(t.db, owner.id, { name: "Other" });
+    const vpn = await createCredential(t.db, ring, ownerActor, other.id, {
+      secret: { password: "super-secret-pw" },
+      title: "VPN",
+      type: "login",
+    });
+    const member = await makeUser(t.db);
+    await addProjectMember(t.db, acme.id, member.id, "viewer", owner.id);
+    // A grant inside a project they already see must not list DNS twice.
+    await grantCredential(t.db, ownerActor, dns.id, member.id, "editor");
+    await grantCredential(t.db, ownerActor, vpn.id, member.id, "viewer");
+    const index = await getSearchIndex(t.db, { id: member.id, role: "member" });
+    expect(index.credentials.map((c) => c.title).toSorted()).toStrictEqual([
+      "DNS",
+      "Hosting",
+      "VPN",
+    ]);
+    expect(index.credentials.find((c) => c.title === "VPN")).toMatchObject({
+      projectName: "Other",
+    });
+  });
+
   it("limits a credential-grant-only user to the granted credential", async () => {
     const { dns, ownerActor } = await seed();
     const contractor = await makeUser(t.db);

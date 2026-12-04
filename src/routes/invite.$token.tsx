@@ -1,4 +1,4 @@
-import { IconMoodSad } from "@tabler/icons-react";
+import { IconMoodSad, IconMail, IconUser } from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -15,8 +15,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { FieldGroup } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { notifyError } from "@/lib/errors";
 import {
@@ -53,7 +57,7 @@ const InvitePage = () => {
     onSubmit: async ({ value }) => {
       try {
         await accept({ data: { ...value, token } });
-        await router.navigate({ to: "/" });
+        await router.navigate({ to: "/welcome" });
       } catch (error) {
         notifyError(error);
       }
@@ -77,12 +81,23 @@ const InvitePage = () => {
           }}
         >
           <FieldGroup>
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium">Email</span>
-              <Input disabled value={invite.email} />
-            </div>
+            <Field>
+              <FieldLabel htmlFor="invite-email">Email</FieldLabel>
+              <InputGroup>
+                <InputGroupAddon>
+                  <IconMail />
+                </InputGroupAddon>
+                <InputGroupInput
+                  disabled
+                  id="invite-email"
+                  value={invite.email}
+                />
+              </InputGroup>
+            </Field>
             <form.Field name="name" validators={{ onBlur: z.string().min(1) }}>
-              {(field) => <TextField field={field} label="Name" />}
+              {(field) => (
+                <TextField field={field} icon={<IconUser />} label="Name" />
+              )}
             </form.Field>
             <form.Field
               name="password"

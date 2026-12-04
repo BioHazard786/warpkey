@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { env } from "cloudflare:workers";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -14,10 +13,9 @@ import {
   listMembers,
   offboardMember,
 } from "@/server/domain/members";
+import { linkUrl } from "@/server/link-url";
 import { adminMiddleware, authMiddleware } from "@/server/middleware";
-
-const linkUrl = (path: string, token: string) =>
-  `${env.BETTER_AUTH_URL.replace(/\/$/u, "")}/${path}/${token}`;
+import { changeRoleSchema, createInviteSchema } from "@/server/schemas";
 
 export const listMembersFn = createServerFn({ method: "GET" })
   .middleware([adminMiddleware])
@@ -31,7 +29,7 @@ export const listMembersFn = createServerFn({ method: "GET" })
 
 export const createInviteFn = createServerFn({ method: "POST" })
   .middleware([adminMiddleware])
-  .validator(z.object({ email: z.email(), role: z.enum(["admin", "member"]) }))
+  .validator(createInviteSchema)
   .handler(async ({ context, data }) => {
     const { expiresAt, token } = await createInvite(db, context.actor, data);
     return { expiresAt, url: linkUrl("invite", token) };
@@ -59,9 +57,7 @@ export const revokeLinkFn = createServerFn({ method: "POST" })
 
 export const changeRoleFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(
-    z.object({ role: z.enum(["admin", "member"]), userId: z.string().min(1) })
-  )
+  .validator(changeRoleSchema)
   .handler(async ({ context, data }) => {
     await changeRole(db, context.actor, data.userId, data.role);
     return { ok: true };

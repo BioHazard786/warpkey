@@ -38,6 +38,7 @@ export const listMembers = async (db: Db, actor: Actor) => {
         createdAt: user.createdAt,
         email: user.email,
         id: user.id,
+        image: user.image,
         name: user.name,
         role: user.role,
       })
@@ -50,8 +51,9 @@ export const listMembers = async (db: Db, actor: Actor) => {
   return rows.map((row) => ({
     ...row,
     methods: accounts
-      .filter((a) => a.userId === row.id)
-      .map((a) => normalizeMethod(a.providerId))
+      .flatMap((a) =>
+        a.userId === row.id ? [normalizeMethod(a.providerId)] : []
+      )
       .toSorted(),
   }));
 };

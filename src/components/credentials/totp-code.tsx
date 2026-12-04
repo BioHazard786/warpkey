@@ -19,6 +19,7 @@ export const TotpCode = ({ credentialId }: { credentialId: string }) => {
   const [now, setNow] = useState(() => Date.now());
 
   // Fetch a code, then schedule the next fetch for when it expires.
+  // oxlint-disable-next-line react-doctor/effect-needs-cleanup -- the cleanup clears the latest timer
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;

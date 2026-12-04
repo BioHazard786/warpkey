@@ -5,7 +5,7 @@ import { cn } from "cn";
 import * as React from "react";
 
 const markerVariants = cva(
-  "group/marker text-muted-foreground [a]:hover:text-foreground relative flex min-h-4 w-full items-center gap-2 text-left text-xs [&_svg:not([class*='size-'])]:size-3.5 [a]:underline [a]:underline-offset-3",
+  "group/marker text-muted-foreground [a]:hover:text-foreground relative flex min-h-4 w-full items-center gap-2 text-left text-sm [&_svg:not([class*='size-'])]:size-4 [a]:underline [a]:underline-offset-3",
   {
     variants: {
       variant: {
@@ -13,6 +13,12 @@ const markerVariants = cva(
         separator:
           "before:bg-border after:bg-border before:mr-1 before:h-px before:min-w-0 before:flex-1 after:ml-1 after:h-px after:min-w-0 after:flex-1",
         border: "border-border border-b pb-2",
+        // The warp family's section label: mono caps over a hairline, aside on the right.
+        section:
+          "border-border justify-between gap-3 border-b pb-2 font-mono text-xs",
+        // The warp family footer: a mono line between two hairlines.
+        footer:
+          "before:bg-border after:bg-border font-mono text-xs before:mr-1 before:h-px before:min-w-0 before:flex-1 after:ml-1 after:h-px after:min-w-0 after:flex-1",
       },
     },
   }
@@ -46,7 +52,7 @@ function MarkerIcon({ className, ...props }: React.ComponentProps<"span">) {
       data-slot="marker-icon"
       aria-hidden="true"
       className={cn(
-        "size-3.5 shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "size-4 shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -59,7 +65,7 @@ function MarkerContent({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="marker-content"
       className={cn(
-        "*:[a]:hover:text-foreground min-w-0 wrap-break-word group-data-[variant=separator]/marker:flex-none group-data-[variant=separator]/marker:text-center *:[a]:underline *:[a]:underline-offset-3",
+        "*:[a]:hover:text-foreground min-w-0 wrap-break-word group-data-[variant=footer]/marker:flex-none group-data-[variant=section]/marker:tracking-wider group-data-[variant=section]/marker:uppercase group-data-[variant=separator]/marker:flex-none group-data-[variant=separator]/marker:text-center *:[a]:underline *:[a]:underline-offset-3",
         className
       )}
       {...props}

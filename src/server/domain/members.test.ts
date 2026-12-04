@@ -105,6 +105,7 @@ describe("member management", () => {
           "createdAt",
           "email",
           "id",
+          "image",
           "methods",
           "name",
           "role",

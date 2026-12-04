@@ -29,6 +29,12 @@ describe(describeDevice, () => {
     [FIREFOX_LINUX, "Firefox on Linux", "desktop"],
     [EDGE, "Edge on Windows", "desktop"],
     [SAFARI_MAC, "Safari on macOS", "desktop"],
+    [
+      "Warpkey/1.0 (Android 16; SM-G990E) Mobile",
+      "Warpkey app on Android",
+      "mobile",
+    ],
+    ["Warpkey/1.0 (Android 16; SM-X710)", "Warpkey app on Android", "tablet"],
   ] as const)("reads %s", (ua, label, kind) => {
     expect(describeDevice(ua)).toStrictEqual({ kind, label });
   });

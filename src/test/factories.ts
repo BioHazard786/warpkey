@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { account, user } from "@/db/auth-schema";
+import { account, passkey, user } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
 import { authLink, project, projectMember } from "@/db/schema";
 import { generateToken, hashToken } from "@/server/domain/tokens";
@@ -33,6 +33,21 @@ export const makeAccount = async (
     id: crypto.randomUUID(),
     providerId,
     updatedAt: new Date(),
+    userId,
+  });
+};
+
+export const makePasskey = async (db: Db, userId: string, name = "Key") => {
+  const id = crypto.randomUUID();
+  await db.insert(passkey).values({
+    backedUp: false,
+    counter: 0,
+    createdAt: new Date(),
+    credentialID: id,
+    deviceType: "singleDevice",
+    id,
+    name,
+    publicKey: "public-key",
     userId,
   });
 };

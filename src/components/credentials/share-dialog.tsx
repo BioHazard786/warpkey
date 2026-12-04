@@ -89,31 +89,32 @@ const ShareForm = ({ credential, onOpenChange }: Omit<Props, "open">) => {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
 
+  const share = async () => {
+    // Revealing is audited, then the browser encrypts; the server never sees the key.
+    const secret = await reveal({ data: { credentialId: credential.id } });
+    const { key, ...blob } = await encryptShare(
+      formatShareText(credential, secret)
+    );
+    if (blob.ciphertext.length > MAX_SHARE_CIPHERTEXT) {
+      notifyError(new Error(TOO_LARGE_MESSAGE));
+      return;
+    }
+    const { id } = await create({
+      data: {
+        ...blob,
+        credentialId: credential.id,
+        maxViews: Number(views),
+        ttlMs: Number(expiry),
+      },
+    });
+    setLink(`${window.location.origin}/s/${id}#${key}`);
+  };
+
   const submit = async () => {
     setBusy(true);
-    try {
-      // Revealing is audited, then the browser encrypts; the server never sees the key.
-      const secret = await reveal({ data: { credentialId: credential.id } });
-      const { key, ...blob } = await encryptShare(
-        formatShareText(credential, secret)
-      );
-      if (blob.ciphertext.length > MAX_SHARE_CIPHERTEXT) {
-        notifyError(new Error(TOO_LARGE_MESSAGE));
-        setBusy(false);
-        return;
-      }
-      const { id } = await create({
-        data: {
-          ...blob,
-          credentialId: credential.id,
-          maxViews: Number(views),
-          ttlMs: Number(expiry),
-        },
-      });
-      setLink(`${window.location.origin}/s/${id}#${key}`);
-    } catch (error) {
-      notifyError(error);
-    }
+    // `finally` isn't supported by React Compiler; the catch swallows, so the reset always runs.
+    await share().catch(notifyError);
+    // oxlint-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
     setBusy(false);
   };
 

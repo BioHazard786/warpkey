@@ -3,9 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { auditLog } from "@/db/schema";
 import { createTestDb } from "@/test/db";
 import type { TestDb } from "@/test/db";
-import { makeUser } from "@/test/factories";
+import { makePasskey, makeUser } from "@/test/factories";
 
-import { ForbiddenError } from "./errors";
+import { ForbiddenError, InvalidInputError } from "./errors";
 import { createProject, getSettings } from "./projects";
 import { updateSettings } from "./settings";
 
@@ -57,5 +57,31 @@ describe(updateSettings, () => {
     await expect(
       createProject(t.db, actorOf(member), { name: "Denied" })
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("will not let the owner require strong sign-in before having it", async () => {
+    const owner = await makeUser(t.db, { role: "owner" });
+    await expect(
+      updateSettings(t.db, actorOf(owner), { requireStrongAuth: true })
+    ).rejects.toBeInstanceOf(InvalidInputError);
+
+    await makePasskey(t.db, owner.id);
+    await updateSettings(t.db, actorOf(owner), { requireStrongAuth: true });
+    const settings = await getSettings(t.db);
+    expect(settings.requireStrongAuth).toBeTruthy();
+  });
+
+  it("changes one setting without resetting the other", async () => {
+    const owner = await makeUser(t.db, { role: "owner" });
+    await makePasskey(t.db, owner.id);
+    await updateSettings(t.db, actorOf(owner), {
+      membersCanCreateProjects: true,
+    });
+    await updateSettings(t.db, actorOf(owner), { requireStrongAuth: true });
+    const settings = await getSettings(t.db);
+    expect(settings).toMatchObject({
+      membersCanCreateProjects: true,
+      requireStrongAuth: true,
+    });
   });
 });

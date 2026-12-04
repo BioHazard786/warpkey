@@ -1,20 +1,12 @@
 import { IconFolders, IconMoodSmile, IconPlus } from "@tabler/icons-react";
-import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { z } from "zod";
 
-import { TextField } from "@/components/form-fields";
+import { PageHeader, Section } from "@/components/page-header";
+import { ProjectDialog } from "@/components/projects/project-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   Empty,
   EmptyContent,
@@ -23,7 +15,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { FieldGroup } from "@/components/ui/field";
 import {
   Item,
   ItemContent,
@@ -31,97 +22,81 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Spinner } from "@/components/ui/spinner";
-import { notifyError } from "@/lib/errors";
+import { groupByClient } from "@/lib/group-by-client";
 import { createProjectFn, listProjectsFn } from "@/server/functions/vault";
 
-const NewProjectDialog = ({
-  onOpenChange,
-  open,
-}: {
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}) => {
-  const router = useRouter();
-  const create = useServerFn(createProjectFn);
-  const form = useForm({
-    defaultValues: { clientName: "", description: "", name: "" },
-    onSubmit: async ({ value }) => {
-      try {
-        const project = await create({ data: value });
-        onOpenChange(false);
-        form.reset();
-        await router.navigate({
-          params: { projectId: project.id },
-          to: "/projects/$projectId",
-        });
-      } catch (error) {
-        notifyError(error);
-      }
-    },
-  });
+type ProjectItem = Awaited<
+  ReturnType<typeof listProjectsFn>
+>["projects"][number];
+
+const ProjectGrid = ({ projects }: { projects: ProjectItem[] }) => (
+  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {projects.map((p) => (
+      <Item
+        key={p.id}
+        render={<Link params={{ projectId: p.id }} to="/projects/$projectId" />}
+        variant="outline"
+      >
+        <ItemMedia variant="icon">
+          <IconFolders />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{p.name}</ItemTitle>
+          <ItemDescription>{p.description ?? "No description"}</ItemDescription>
+        </ItemContent>
+        {p.access === "credential" ? (
+          <Badge variant="outline">shared items only</Badge>
+        ) : null}
+        {p.archivedAt ? <Badge variant="secondary">archived</Badge> : null}
+      </Item>
+    ))}
+  </div>
+);
+
+/** One section per client; a plain grid until any project has a client. */
+const ClientGroups = ({ projects }: { projects: ProjectItem[] }) => {
+  const groups = groupByClient(projects);
+  if (groups.every((g) => g.client === null)) {
+    return <ProjectGrid projects={projects} />;
+  }
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>New project</DialogTitle>
-          <DialogDescription>
-            One project per client or engagement. You can share it with people
-            afterwards.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit();
-          }}
+    <div className="flex flex-col gap-10">
+      {groups.map((g) => (
+        <Section
+          aside={g.projects.length}
+          key={g.client ?? ""}
+          title={g.client ?? "No client"}
         >
-          <FieldGroup>
-            <form.Field
-              name="name"
-              validators={{ onBlur: z.string().trim().min(1) }}
-            >
-              {(field) => <TextField field={field} label="Project name" />}
-            </form.Field>
-            <form.Field name="clientName">
-              {(field) => <TextField field={field} label="Client" />}
-            </form.Field>
-            <form.Field name="description">
-              {(field) => <TextField field={field} label="Description" />}
-            </form.Field>
-            <form.Subscribe selector={(s) => s.isSubmitting}>
-              {(submitting) => (
-                <Button disabled={submitting} type="submit">
-                  {submitting ? <Spinner data-icon="inline-start" /> : null}
-                  Create project
-                </Button>
-              )}
-            </form.Subscribe>
-          </FieldGroup>
-        </form>
-      </DialogContent>
-    </Dialog>
+          <ProjectGrid projects={g.projects} />
+        </Section>
+      ))}
+    </div>
   );
 };
 
 const ProjectsPage = () => {
   const { canCreate, projects } = Route.useLoaderData();
   const [creating, setCreating] = useState(false);
+  const router = useRouter();
+  const create = useServerFn(createProjectFn);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Projects</h1>
-        {canCreate && projects.length > 0 ? (
-          <Button onClick={() => setCreating(true)}>
-            <IconPlus data-icon="inline-start" />
-            New project
-          </Button>
-        ) : null}
-      </div>
+    <div className="flex flex-col">
+      <PageHeader
+        actions={
+          canCreate && projects.length > 0 ? (
+            <Button onClick={() => setCreating(true)}>
+              <IconPlus data-icon="inline-start" />
+              New project
+            </Button>
+          ) : null
+        }
+        description="One project per client, each with its own credentials and access."
+        title="Projects"
+      />
 
       {projects.length === 0 ? (
-        <Empty>
+        <Empty variant="outline">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <IconMoodSmile />
@@ -143,36 +118,24 @@ const ProjectsPage = () => {
           ) : null}
         </Empty>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((p) => (
-            <Item
-              key={p.id}
-              render={
-                <Link params={{ projectId: p.id }} to="/projects/$projectId" />
-              }
-              variant="outline"
-            >
-              <ItemMedia variant="icon">
-                <IconFolders />
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>{p.name}</ItemTitle>
-                <ItemDescription>
-                  {p.clientName ?? p.description ?? "No client set"}
-                </ItemDescription>
-              </ItemContent>
-              {p.access === "credential" ? (
-                <Badge variant="outline">shared items only</Badge>
-              ) : null}
-              {p.archivedAt ? (
-                <Badge variant="secondary">archived</Badge>
-              ) : null}
-            </Item>
-          ))}
-        </div>
+        <ClientGroups projects={projects} />
       )}
 
-      <NewProjectDialog onOpenChange={setCreating} open={creating} />
+      <ProjectDialog
+        clients={groupByClient(projects).flatMap((g) => g.client ?? [])}
+        description="One project per client or engagement. You can share it with people afterwards."
+        onOpenChange={setCreating}
+        onSave={async (values) => {
+          const project = await create({ data: values });
+          await router.navigate({
+            params: { projectId: project.id },
+            to: "/projects/$projectId",
+          });
+        }}
+        open={creating}
+        submitLabel="Create project"
+        title="New project"
+      />
     </div>
   );
 };

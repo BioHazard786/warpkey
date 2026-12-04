@@ -5,6 +5,7 @@ import { db } from "@/db";
 import {
   credentialInputSchema,
   credentialPatchSchema,
+  importBatchSchema,
 } from "@/lib/credential-types";
 import {
   grantCredential,
@@ -21,6 +22,7 @@ import {
   downloadAttachment,
   getCredential,
   getTotpCode,
+  importCredentials,
   listCredentials,
   listVersions,
   restoreVersion,
@@ -31,40 +33,28 @@ import {
   archiveProject,
   createProject,
   getProject,
-  getSettings,
-  listProjects,
+  getProjectsOverview,
+  updateProject,
 } from "@/server/domain/projects";
 import { getSearchIndex } from "@/server/domain/search";
 import { authMiddleware } from "@/server/middleware";
+import {
+  createProjectSchema,
+  grantCredentialSchema,
+  id,
+  setProjectMemberSchema,
+} from "@/server/schemas";
 import { getKeyRing, requestMeta } from "@/server/vault";
-
-const id = z.string().min(1).max(100);
 
 // ── projects ────────────────────────────────────────────────────────────────
 export const listProjectsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ includeArchived: z.boolean().optional() }).optional())
-  .handler(async ({ context, data }) => {
-    const [settings, projects] = await Promise.all([
-      getSettings(db),
-      listProjects(db, context.actor, data),
-    ]);
-    return {
-      canCreate:
-        context.actor.role !== "member" || settings.membersCanCreateProjects,
-      projects,
-    };
-  });
+  .handler(({ context, data }) => getProjectsOverview(db, context.actor, data));
 
 export const createProjectFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(
-    z.object({
-      clientName: z.string().max(120).optional(),
-      description: z.string().max(1000).optional(),
-      name: z.string().max(120),
-    })
-  )
+  .validator(createProjectSchema)
   .handler(({ context, data }) => createProject(db, context.actor, data));
 
 export const getProjectFn = createServerFn({ method: "GET" })
@@ -76,6 +66,14 @@ export const getProjectFn = createServerFn({ method: "GET" })
       getProject(db, context.actor, data.projectId),
     ]);
     return { credentials, project };
+  });
+
+export const updateProjectFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(createProjectSchema.extend({ projectId: id }))
+  .handler(async ({ context, data }) => {
+    await updateProject(db, context.actor, data.projectId, data);
+    return { ok: true };
   });
 
 export const archiveProjectFn = createServerFn({ method: "POST" })
@@ -97,6 +95,19 @@ export const createCredentialFn = createServerFn({ method: "POST" })
       context.actor,
       data.projectId,
       data.input
+    )
+  );
+
+export const importCredentialsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ inputs: importBatchSchema, projectId: id }))
+  .handler(async ({ context, data }) =>
+    importCredentials(
+      db,
+      await getKeyRing(),
+      context.actor,
+      data.projectId,
+      data.inputs
     )
   );
 
@@ -205,13 +216,7 @@ export const projectAccessFn = createServerFn({ method: "GET" })
 
 export const setProjectMemberFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(
-    z.object({
-      projectId: id,
-      role: z.enum(["manager", "editor", "viewer"]),
-      userId: id,
-    })
-  )
+  .validator(setProjectMemberSchema)
   .handler(async ({ context, data }) => {
     await setProjectMember(
       db,
@@ -233,13 +238,7 @@ export const removeProjectMemberFn = createServerFn({ method: "POST" })
 
 export const grantCredentialFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(
-    z.object({
-      credentialId: id,
-      permission: z.enum(["viewer", "editor"]),
-      userId: id,
-    })
-  )
+  .validator(grantCredentialSchema)
   .handler(async ({ context, data }) => {
     await grantCredential(
       db,

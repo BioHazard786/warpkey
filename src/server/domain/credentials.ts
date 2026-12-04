@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
+import type { z } from "zod";
 
 import type { Db } from "@/db/client";
 import {
@@ -12,6 +13,7 @@ import {
   base64Bytes,
   credentialInputSchema,
   credentialPatchSchema,
+  importBatchSchema,
   secretPayloadSchema,
 } from "@/lib/credential-types";
 import type {
@@ -102,6 +104,31 @@ const loadRow = async (db: Db, credentialId: string) => {
   return row;
 };
 
+/** A new row for a validated input, with its secret sealed. */
+const newRow = async (
+  ring: KeyRing,
+  actor: Actor,
+  projectId: string,
+  input: z.output<typeof credentialInputSchema>
+) => {
+  const id = crypto.randomUUID();
+  const blob = await encryptSecret(ring, JSON.stringify(input.secret), id);
+  return {
+    attachments: attachmentMeta(input.secret),
+    createdBy: actor.id,
+    id,
+    projectId,
+    rotateBy: input.rotateBy ?? null,
+    tags: input.tags,
+    title: input.title,
+    type: input.type,
+    updatedBy: actor.id,
+    url: input.url || null,
+    username: input.username || null,
+    ...blob,
+  };
+};
+
 export const createCredential = async (
   db: Db,
   ring: KeyRing,
@@ -111,32 +138,45 @@ export const createCredential = async (
 ): Promise<{ id: string }> => {
   await assertProjectPermission(db, actor, projectId, "editor");
   const input = parseOrThrow(credentialInputSchema.safeParse(rawInput));
-  const id = crypto.randomUUID();
-  const blob = await encryptSecret(ring, JSON.stringify(input.secret), id);
+  const row = await newRow(ring, actor, projectId, input);
   await db.batch([
-    db.insert(credential).values({
-      attachments: attachmentMeta(input.secret),
-      createdBy: actor.id,
-      id,
-      projectId,
-      rotateBy: input.rotateBy ?? null,
-      tags: input.tags,
-      title: input.title,
-      type: input.type,
-      updatedBy: actor.id,
-      url: input.url || null,
-      username: input.username || null,
-      ...blob,
-    }),
+    db.insert(credential).values(row),
     auditInsert(db, {
       action: "credential.create",
       actorId: actor.id,
       projectId,
-      targetId: id,
+      targetId: row.id,
       targetType: "credential",
     }),
   ]);
-  return { id };
+  return { id: row.id };
+};
+
+/** Creates a batch of credentials, all or none, under one audit entry. */
+export const importCredentials = async (
+  db: Db,
+  ring: KeyRing,
+  actor: Actor,
+  projectId: string,
+  rawInputs: CredentialInput[]
+): Promise<{ count: number }> => {
+  await assertProjectPermission(db, actor, projectId, "editor");
+  const inputs = parseOrThrow(importBatchSchema.safeParse(rawInputs));
+  const rows = await Promise.all(
+    inputs.map((input) => newRow(ring, actor, projectId, input))
+  );
+  await db.batch([
+    auditInsert(db, {
+      action: "credential.import",
+      actorId: actor.id,
+      meta: { count: rows.length },
+      projectId,
+      targetId: projectId,
+      targetType: "project",
+    }),
+    ...rows.map((row) => db.insert(credential).values(row)),
+  ]);
+  return { count: rows.length };
 };
 
 /** Metadata for the credentials in a project that this actor may see. */

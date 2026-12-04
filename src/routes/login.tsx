@@ -13,6 +13,8 @@ import { EmptyState } from "@/components/empty-state";
 import { TextField } from "@/components/form-fields";
 import { LastUsedFrame } from "@/components/last-used";
 import { OAuthButtons } from "@/components/oauth-buttons";
+import { CodeStep } from "@/components/security/code-step";
+import { PasskeySignIn } from "@/components/security/passkey-sign-in";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
@@ -49,14 +51,18 @@ const SignInProblem = ({ error }: { error: string }) => {
 
 const LoginPage = () => {
   const { config } = Route.useLoaderData();
-  const { error: problem } = Route.useSearch();
+  const { error: problem, step } = Route.useSearch();
   const router = useRouter();
   const form = useForm({
     defaultValues: { email: "", password: "" },
     onSubmit: async ({ value }) => {
-      const { error } = await authClient.signIn.email(value);
+      const { data, error } = await authClient.signIn.email(value);
       if (error) {
         notifyError(new Error(error.message ?? "Invalid email or password."));
+        return;
+      }
+      if (data && "twoFactorRedirect" in data) {
+        await router.navigate({ search: { step: "2fa" }, to: "/login" });
         return;
       }
       await router.navigate({ to: "/" });
@@ -65,6 +71,9 @@ const LoginPage = () => {
 
   if (problem) {
     return <SignInProblem error={problem} />;
+  }
+  if (step) {
+    return <CodeStep />;
   }
 
   return (
@@ -82,7 +91,12 @@ const LoginPage = () => {
           <FieldGroup>
             <form.Field name="email" validators={{ onBlur: z.email() }}>
               {(field) => (
-                <TextField field={field} label="Email" type="email" />
+                <TextField
+                  autoComplete="username webauthn"
+                  field={field}
+                  label="Email"
+                  type="email"
+                />
               )}
             </form.Field>
             <form.Field
@@ -109,6 +123,7 @@ const LoginPage = () => {
             </form.Subscribe>
           </FieldGroup>
         </form>
+        <PasskeySignIn lastUsed={config.lastMethod === "passkey"} />
         <OAuthButtons config={config} lastMethod={config.lastMethod} />
       </div>
     </AuthShell>
@@ -117,8 +132,11 @@ const LoginPage = () => {
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
-  validateSearch: (search: Record<string, unknown>): { error?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { error?: string; step?: "2fa" } => ({
     error: typeof search.error === "string" ? search.error : undefined,
+    step: search.step === "2fa" ? "2fa" : undefined,
   }),
   loader: async () => {
     if (await getCurrentUser()) {

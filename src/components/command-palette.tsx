@@ -69,16 +69,16 @@ export const CommandPalette = ({ isAdmin }: { isAdmin: boolean }) => {
     <>
       <Button
         aria-label="Search"
-        className="min-w-0 flex-1 justify-between sm:w-48 sm:flex-none"
+        className="min-w-0 flex-1 justify-start sm:w-64 sm:flex-none"
         onClick={() => changeOpen(true)}
         size="sm"
         variant="outline"
       >
-        <span className="flex items-center gap-1.5">
-          <IconSearch />
-          <span>Search…</span>
+        <IconSearch data-icon="inline-start" />
+        <span className="text-muted-foreground truncate">
+          Search or jump to…
         </span>
-        <span className="hidden sm:inline">
+        <span className="ml-auto hidden sm:inline">
           <ClientOnly fallback={<Kbd>Ctrl+K</Kbd>}>
             <ShortcutLabel />
           </ClientOnly>

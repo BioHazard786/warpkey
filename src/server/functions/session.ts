@@ -8,12 +8,25 @@ import { auth } from "@/lib/auth";
 import { LAST_METHOD_COOKIE, parseLastMethod } from "@/lib/sign-in-methods";
 import { listSessions, revokeSession } from "@/server/domain/sessions";
 import { hasUsers } from "@/server/domain/signup";
-import { authMiddleware } from "@/server/middleware";
+import { getSecurity, needsStrongAuth } from "@/server/domain/strong-auth";
+import { sessionMiddleware } from "@/server/middleware";
 import { getSessionActor } from "@/server/session";
 
-export const getCurrentUser = createServerFn({ method: "GET" }).handler(() =>
-  getSessionActor()
+export const getCurrentUser = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const actor = await getSessionActor();
+    return (
+      actor && {
+        ...actor,
+        strongAuthRequired: await needsStrongAuth(db, actor.id),
+      }
+    );
+  }
 );
+
+export const getSecurityFn = createServerFn({ method: "GET" })
+  .middleware([sessionMiddleware])
+  .handler(({ context }) => getSecurity(db, context.actor.id));
 
 /** What the public pages need to know about this deployment. */
 export const getPublicConfig = createServerFn({ method: "GET" }).handler(
@@ -27,7 +40,7 @@ export const getPublicConfig = createServerFn({ method: "GET" }).handler(
 );
 
 export const listSessionsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([sessionMiddleware])
   .handler(async ({ context }) => {
     const current = await auth.api.getSession({
       headers: getRequestHeaders(),
@@ -36,7 +49,7 @@ export const listSessionsFn = createServerFn({ method: "GET" })
   });
 
 export const revokeSessionFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([sessionMiddleware])
   .validator(z.object({ sessionId: z.string().min(1).max(100) }))
   .handler(async ({ context, data }) => {
     await revokeSession(db, context.actor.id, data.sessionId);

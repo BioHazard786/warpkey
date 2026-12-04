@@ -18,6 +18,7 @@ import {
   deleteCredential,
   downloadAttachment,
   getTotpCode,
+  importCredentials,
   listCredentials,
   listVersions,
   restoreVersion,
@@ -56,6 +57,61 @@ describe("credentials", () => {
     const p = await makeProject(t.db, owner.id);
     return { owner, p };
   };
+
+  describe(importCredentials, () => {
+    it("encrypts every row and audits the import once", async () => {
+      const { owner, p } = await setup();
+      await expect(
+        importCredentials(t.db, ring, actorOf(owner), p.id, [
+          input({ title: "One" }),
+          input({ secret: { password: "second" }, title: "Two" }),
+        ])
+      ).resolves.toStrictEqual({ count: 2 });
+
+      const rows = await t.db.select().from(credential);
+      expect(rows.map((r) => r.title).toSorted()).toStrictEqual(["One", "Two"]);
+      expect(JSON.stringify(rows)).not.toContain("second");
+      const two = rows.find((r) => r.title === "Two");
+      await expect(
+        revealCredential(t.db, ring, actorOf(owner), two?.id ?? "")
+      ).resolves.toMatchObject({ password: "second" });
+      const events = await t.db
+        .select()
+        .from(auditLog)
+        .where(eq(auditLog.action, "credential.import"));
+      expect(events.map((e) => e.meta)).toStrictEqual([{ count: 2 }]);
+    });
+
+    it("requires editor on the project", async () => {
+      const { owner, p } = await setup();
+      const viewer = await makeUser(t.db, { role: "member" });
+      await addProjectMember(t.db, p.id, viewer.id, "viewer", owner.id);
+      await expect(
+        importCredentials(t.db, ring, actorOf(viewer), p.id, [input()])
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(t.db.select().from(credential)).resolves.toStrictEqual([]);
+    });
+
+    it("writes nothing when a row is invalid or the batch is too big", async () => {
+      const { owner, p } = await setup();
+      await expect(
+        importCredentials(t.db, ring, actorOf(owner), p.id, [
+          input(),
+          input({ title: " " }),
+        ])
+      ).rejects.toBeInstanceOf(InvalidInputError);
+      await expect(
+        importCredentials(
+          t.db,
+          ring,
+          actorOf(owner),
+          p.id,
+          Array.from({ length: 26 }, () => input())
+        )
+      ).rejects.toBeInstanceOf(InvalidInputError);
+      await expect(t.db.select().from(credential)).resolves.toStrictEqual([]);
+    });
+  });
 
   describe(createCredential, () => {
     it("stores only ciphertext for secrets and plaintext for searchable metadata", async () => {

@@ -21,4 +21,9 @@ describe("sign-in methods", () => {
     expect(parseLastMethod("<script>")).toBeNull();
     expect(parseLastMethod(undefined)).toBeNull();
   });
+
+  it("knows passkeys", () => {
+    expect(methodLabel("passkey")).toBe("Passkey");
+    expect(parseLastMethod("passkey")).toBe("passkey");
+  });
 });

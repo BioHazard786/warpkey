@@ -7,11 +7,14 @@ import { CredentialActions } from "@/components/credentials/credential-actions";
 import { CredentialFormSheet } from "@/components/credentials/credential-form";
 import { CredentialSheet } from "@/components/credentials/credential-sheet";
 import { DeleteCredentialDialog } from "@/components/credentials/delete-credential-dialog";
+import { ImportDialog } from "@/components/credentials/import-dialog";
 import { ShareDialog } from "@/components/credentials/share-dialog";
 import type { CredentialMeta } from "@/components/credentials/types";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { AccessTab } from "@/components/projects/access-tab";
 import { ActivityFeed } from "@/components/projects/activity-feed";
+import { ProjectDialog } from "@/components/projects/project-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +25,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Marker, MarkerContent } from "@/components/ui/marker";
 import {
   Table,
   TableBody,
@@ -41,7 +43,69 @@ import {
   auditLogFn,
   getProjectFn,
   projectAccessFn,
+  updateProjectFn,
 } from "@/server/functions/vault";
+
+type Project = Awaited<ReturnType<typeof getProjectFn>>["project"];
+
+const ProjectHeader = ({
+  canAdd,
+  isManager,
+  onAdd,
+  onEdit,
+  onImport,
+  onToggleArchive,
+  project,
+}: {
+  canAdd: boolean;
+  isManager: boolean;
+  onAdd: () => void;
+  onEdit: () => void;
+  onImport: () => void;
+  onToggleArchive: () => void;
+  project: Pick<Project, "archivedAt" | "clientName" | "description" | "name">;
+}) => (
+  <PageHeader
+    actions={
+      isManager || canAdd ? (
+        <>
+          {isManager ? (
+            <>
+              <Button onClick={onEdit} variant="outline">
+                Edit
+              </Button>
+              <Button onClick={onToggleArchive} variant="outline">
+                {project.archivedAt ? "Restore" : "Archive"}
+              </Button>
+            </>
+          ) : null}
+          {canAdd ? (
+            <Button onClick={onImport} variant="outline">
+              Import
+            </Button>
+          ) : null}
+          {canAdd ? (
+            <Button onClick={() => onAdd()}>
+              <IconPlus data-icon="inline-start" />
+              Add credential
+            </Button>
+          ) : null}
+        </>
+      ) : null
+    }
+    description={
+      <>
+        {project.clientName ?? project.description ?? "No client set"}
+        {project.archivedAt ? (
+          <Badge className="ml-2" variant="secondary">
+            Archived
+          </Badge>
+        ) : null}
+      </>
+    }
+    title={project.name}
+  />
+);
 
 const TABS = ["credentials", "access", "activity"] as const;
 type Tab = (typeof TABS)[number];
@@ -54,6 +118,9 @@ const ProjectPage = () => {
   const navigate = Route.useNavigate();
   const router = useRouter();
   const archive = useServerFn(archiveProjectFn);
+  const update = useServerFn(updateProjectFn);
+  const [importing, setImporting] = useState(false);
+  const [renaming, setRenaming] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CredentialMeta | undefined>();
@@ -89,33 +156,16 @@ const ProjectPage = () => {
   };
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-lg font-semibold break-words">{project.name}</h1>
-          <p className="text-muted-foreground text-xs">
-            {project.clientName ?? project.description ?? "No client set"}
-          </p>
-          {project.archivedAt ? (
-            <Marker>
-              <MarkerContent>Archived</MarkerContent>
-            </Marker>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {isManager ? (
-            <Button onClick={toggleArchive} variant="outline">
-              {project.archivedAt ? "Restore" : "Archive"}
-            </Button>
-          ) : null}
-          {canAdd ? (
-            <Button onClick={() => openForm()}>
-              <IconPlus data-icon="inline-start" />
-              Add credential
-            </Button>
-          ) : null}
-        </div>
-      </div>
+    <div className="flex flex-col">
+      <ProjectHeader
+        canAdd={canAdd}
+        isManager={isManager}
+        onAdd={() => openForm()}
+        onEdit={() => setRenaming(true)}
+        onImport={() => setImporting(true)}
+        onToggleArchive={toggleArchive}
+        project={project}
+      />
 
       <Tabs
         onValueChange={(value) => navigate({ search: { tab: value as Tab } })}
@@ -131,7 +181,7 @@ const ProjectPage = () => {
 
         <TabsContent value="credentials">
           {credentials.length === 0 ? (
-            <Empty>
+            <Empty variant="outline">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconMoodEmpty />
@@ -152,69 +202,71 @@ const ProjectPage = () => {
               ) : null}
             </Empty>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="hidden sm:table-cell">Type</TableHead>
-                  <TableHead className="hidden md:table-cell">
-                    Username
-                  </TableHead>
-                  <TableHead className="hidden md:table-cell">Tags</TableHead>
-                  <TableHead className="w-10">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {credentials.map((c) => (
-                  <TableRow
-                    className="cursor-pointer"
-                    key={c.id}
-                    onClick={() => setSelectedId(c.id)}
-                  >
-                    <TableCell>
-                      <span className="font-medium">{c.title}</span>
-                      {/* The Type column is hidden on phones, so show it here instead. */}
-                      <span className="text-muted-foreground block sm:hidden">
-                        {TYPE_META[c.type].label}
-                      </span>
-                      {c.needsRotation ? (
-                        <Badge className="ml-2" variant="destructive">
-                          rotate
-                        </Badge>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      {TYPE_META[c.type].label}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <span className="text-muted-foreground">
-                        {c.username ?? ""}
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <div className="flex flex-wrap gap-1">
-                        {c.tags.map((t) => (
-                          <Badge key={t} variant="outline">
-                            {t}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    {/* Menu and dialogs are portaled but still bubble clicks to the row. */}
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <CredentialActions
-                        credential={c}
-                        onDelete={setDeleting}
-                        onEdit={openForm}
-                        onShare={setSharing}
-                      />
-                    </TableCell>
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead className="hidden sm:table-cell">Type</TableHead>
+                    <TableHead className="hidden md:table-cell">
+                      Username
+                    </TableHead>
+                    <TableHead className="hidden md:table-cell">Tags</TableHead>
+                    <TableHead className="w-10">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {credentials.map((c) => (
+                    <TableRow
+                      className="cursor-pointer"
+                      key={c.id}
+                      onClick={() => setSelectedId(c.id)}
+                    >
+                      <TableCell>
+                        <span className="font-medium">{c.title}</span>
+                        {/* The Type column is hidden on phones, so show it here instead. */}
+                        <span className="text-muted-foreground block sm:hidden">
+                          {TYPE_META[c.type].label}
+                        </span>
+                        {c.needsRotation ? (
+                          <Badge className="ml-2" variant="destructive">
+                            rotate
+                          </Badge>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        {TYPE_META[c.type].label}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <span className="text-muted-foreground">
+                          {c.username ?? ""}
+                        </span>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <div className="flex flex-wrap gap-1">
+                          {c.tags.map((t) => (
+                            <Badge key={t} variant="outline">
+                              {t}
+                            </Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      {/* Menu and dialogs are portaled but still bubble clicks to the row. */}
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <CredentialActions
+                          credential={c}
+                          onDelete={setDeleting}
+                          onEdit={openForm}
+                          onShare={setSharing}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </TabsContent>
 
@@ -245,6 +297,32 @@ const ProjectPage = () => {
         ) : null}
       </Tabs>
 
+      {importing ? (
+        <ImportDialog
+          onImported={refresh}
+          onOpenChange={setImporting}
+          projectId={project.id}
+        />
+      ) : null}
+      {/* Mounted only while open, so it starts from the saved values. */}
+      {renaming ? (
+        <ProjectDialog
+          description="Projects with the same client are listed together."
+          initial={{
+            clientName: project.clientName ?? "",
+            description: project.description ?? "",
+            name: project.name,
+          }}
+          onOpenChange={setRenaming}
+          onSave={async (values) => {
+            await update({ data: { ...values, projectId: project.id } });
+            await refresh();
+          }}
+          open
+          submitLabel="Save"
+          title="Edit project"
+        />
+      ) : null}
       <CredentialSheet
         credential={selected}
         onChanged={refresh}

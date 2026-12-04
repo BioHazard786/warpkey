@@ -20,6 +20,7 @@ export const tagBrave = (
 
 // Order matters: Edge, Opera and Brave also say "Chrome"; Chrome also says "Safari".
 const BROWSERS: [RegExp, string][] = [
+  [/^Warpkey\//u, "Warpkey app"],
   [/Brave$/u, "Brave"],
   [/Edg(?:e|A|iOS)?\//u, "Edge"],
   [/OPR\/|Opera/u, "Opera"],

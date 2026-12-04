@@ -1,8 +1,6 @@
-import {
-  IconBrandGithubFilled,
-  IconBrandGoogleFilled,
-} from "@tabler/icons-react";
+import { IconBrandGoogleFilled } from "@tabler/icons-react";
 
+import { GithubIcon } from "@/components/brand-icons";
 import { LastUsedFrame } from "@/components/last-used";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -14,7 +12,7 @@ type Provider = "github" | "google";
 
 const PROVIDERS = [
   { Icon: IconBrandGoogleFilled, id: "google", label: "Google" },
-  { Icon: IconBrandGithubFilled, id: "github", label: "GitHub" },
+  { Icon: GithubIcon, id: "github", label: "GitHub" },
 ] as const;
 
 interface Props {
@@ -35,7 +33,11 @@ export const OAuthButtons = ({ beforeSignIn, config, lastMethod }: Props) => {
   const start = async (provider: Provider) => {
     try {
       await beforeSignIn?.();
-      await authClient.signIn.social({ callbackURL: "/", provider });
+      await authClient.signIn.social({
+        callbackURL: "/",
+        newUserCallbackURL: "/welcome",
+        provider,
+      });
     } catch (error) {
       notifyError(error);
     }

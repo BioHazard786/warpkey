@@ -18,7 +18,13 @@ import type { Actor } from "./members";
 
 export const getSettings = async (db: Db) => {
   const [row] = await db.select().from(workspaceSettings).limit(1);
-  return row ?? { membersCanCreateProjects: false, name: "Warpkey" };
+  return (
+    row ?? {
+      membersCanCreateProjects: false,
+      name: "Warpkey",
+      requireStrongAuth: false,
+    }
+  );
 };
 
 interface ProjectInput {
@@ -26,6 +32,19 @@ interface ProjectInput {
   description?: string;
   name: string;
 }
+
+/** The editable columns, trimmed, with blanks stored as null. */
+const projectFields = (input: ProjectInput) => {
+  const name = input.name.trim();
+  if (!name) {
+    throw new InvalidInputError("Project name is required.");
+  }
+  return {
+    clientName: input.clientName?.trim() || null,
+    description: input.description?.trim() || null,
+    name,
+  };
+};
 
 export const createProject = async (
   db: Db,
@@ -36,19 +55,10 @@ export const createProject = async (
   if (!(hasRole(actor.role, "admin") || settings.membersCanCreateProjects)) {
     throw new ForbiddenError("Only admins can create projects.");
   }
-  const name = input.name.trim();
-  if (!name) {
-    throw new InvalidInputError("Project name is required.");
-  }
+  const fields = projectFields(input);
   const id = crypto.randomUUID();
   await db.batch([
-    db.insert(project).values({
-      clientName: input.clientName?.trim() || null,
-      createdBy: actor.id,
-      description: input.description?.trim() || null,
-      id,
-      name,
-    }),
+    db.insert(project).values({ ...fields, createdBy: actor.id, id }),
     db.insert(projectMember).values({
       grantedBy: actor.id,
       projectId: id,
@@ -144,6 +154,22 @@ export const listProjects = async (
     .toSorted((a, b) => a.name.localeCompare(b.name));
 };
 
+/** The project list plus whether this actor may create one. */
+export const getProjectsOverview = async (
+  db: Db,
+  actor: Actor,
+  options?: { includeArchived?: boolean }
+) => {
+  const [settings, projects] = await Promise.all([
+    getSettings(db),
+    listProjects(db, actor, options),
+  ]);
+  return {
+    canCreate: actor.role !== "member" || settings.membersCanCreateProjects,
+    projects,
+  };
+};
+
 /** A project is visible if you have a project role or a grant on one of its credentials. */
 export const getProject = async (db: Db, actor: Actor, projectId: string) => {
   const permission = await getProjectPermission(db, actor, projectId);
@@ -173,6 +199,28 @@ export const getProject = async (db: Db, actor: Actor, projectId: string) => {
     throw new NotFoundError("Project not found.");
   }
   return { ...row, permission: null };
+};
+
+export const updateProject = async (
+  db: Db,
+  actor: Actor,
+  projectId: string,
+  input: ProjectInput
+): Promise<void> => {
+  await assertProjectPermission(db, actor, projectId, "manager");
+  await db.batch([
+    db
+      .update(project)
+      .set(projectFields(input))
+      .where(eq(project.id, projectId)),
+    auditInsert(db, {
+      action: "project.update",
+      actorId: actor.id,
+      projectId,
+      targetId: projectId,
+      targetType: "project",
+    }),
+  ]);
 };
 
 export const archiveProject = async (

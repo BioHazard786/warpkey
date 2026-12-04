@@ -21,7 +21,7 @@ export const EmptyState = ({
   icon: ReactNode;
   title: string;
 }) => (
-  <Empty>
+  <Empty variant="outline">
     <EmptyHeader>
       <EmptyMedia variant="icon">{icon}</EmptyMedia>
       <EmptyTitle>{title}</EmptyTitle>

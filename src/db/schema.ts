@@ -30,6 +30,9 @@ export const workspaceSettings = sqliteTable("workspace_settings", {
     .notNull()
     .default(false),
   name: text("name").notNull().default("Warpkey"),
+  requireStrongAuth: integer("require_strong_auth", { mode: "boolean" })
+    .notNull()
+    .default(false),
   ...timestamps,
 });
 

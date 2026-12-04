@@ -6,7 +6,7 @@ Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, and runs entirely o
 
 ## Features
 
-- **Projects** per client, with **per-person access**: owner / admin / member workspace roles, plus viewer / editor / manager roles per project.
+- **Projects**, listed by client, with **per-person access**: owner / admin / member workspace roles, plus viewer / editor / manager roles per project.
 - **Share a single credential** with someone without giving them the whole project.
 - **One-time share links** for people outside the team (clients): encrypted in the browser, the key lives only in the link's `#fragment`, and the link expires after 5 minutes to 7 days or 1 to 10 views.
 - **⌘K command palette** to jump to any project or credential you can access.
@@ -18,6 +18,8 @@ Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, and runs entirely o
 - **Audit log** of reveals, downloads, edits, access changes and member actions.
 - **Offboarding** revokes all access and flags every credential that person ever revealed for rotation. `rotate-by` dates flag credentials automatically (daily cron).
 - Sign-up is **invite-only**. Invite token + password, optionally GitHub / Google. Admins can also issue password-reset links.
+- **Passkeys** and **authenticator-app two-factor** (with backup codes). The owner can require everyone to set up one of the two before opening the vault. Only password sign-in asks for the code; GitHub and Google sign-ins don't. Passkeys are tied to the domain in `BETTER_AUTH_URL`.
+- **CSV import** from Bitwarden, 1Password, browser exports or a plain spreadsheet.
 - Strict nonce-based **Content-Security-Policy** plus `X-Frame-Options`, `Referrer-Policy` and `nosniff` on every response.
 
 ## Deploy to Cloudflare
@@ -95,7 +97,7 @@ Other things worth knowing: revealed secrets live only in component state for on
 ## Not built yet
 
 - Key rotation tooling (re-wrapping stored data keys under a new `ENCRYPTION_KEYS` version). Decryption already supports multiple key versions and `rewrapDek` is implemented and tested, but there is no admin action to run it across all rows.
-- CSV import (Bitwarden / 1Password / Chrome).
+- Account recovery for a lost authenticator: a reset link changes the password but does not remove two-factor or passkeys.
 
 ## Contributing
 

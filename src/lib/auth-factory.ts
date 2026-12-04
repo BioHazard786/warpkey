@@ -1,7 +1,8 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { admin, lastLoginMethod } from "better-auth/plugins";
+import { admin, bearer, lastLoginMethod, twoFactor } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 
@@ -118,8 +119,19 @@ export const createAuth = (config: AuthConfig) =>
     onAPIError: { errorURL: `${config.baseURL}/login` },
     plugins: [
       admin({ ac, adminRoles: ["owner"], defaultRole: "member", roles }),
+      // Native apps sign in without cookies: the token comes back in `set-auth-token`.
+      bearer(),
       // Remembers the last sign-in method in a readable cookie so /login can highlight it.
       lastLoginMethod({ maxAge: ONE_YEAR_SECONDS }),
+      passkey({
+        // A passkey replaces password and code, so it must check who is holding it.
+        authenticatorSelection: { userVerification: "required" },
+        origin: new URL(config.baseURL).origin,
+        rpID: new URL(config.baseURL).hostname,
+        rpName: "Warpkey",
+      }),
+      // Only password sign-in asks for the code; passkeys and OAuth skip it.
+      twoFactor({ issuer: "Warpkey" }),
       ...(config.extraPlugins ?? []),
     ],
     rateLimit: { storage: "database" },

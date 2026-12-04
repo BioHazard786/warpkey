@@ -1,0 +1,54 @@
+/** Input schemas shared by the web's server functions and the /api/v1 routes. */
+import { z } from "zod";
+
+import { MAX_SHARE_CIPHERTEXT } from "@/lib/share-crypto";
+
+import {
+  MAX_SHARE_TTL_MS,
+  MAX_SHARE_VIEWS,
+  MIN_SHARE_TTL_MS,
+} from "./domain/shares";
+
+export const id = z.string().min(1).max(100);
+
+export const createProjectSchema = z.object({
+  clientName: z.string().max(120).optional(),
+  description: z.string().max(1000).optional(),
+  name: z.string().max(120),
+});
+
+export const setProjectMemberSchema = z.object({
+  projectId: id,
+  role: z.enum(["manager", "editor", "viewer"]),
+  userId: id,
+});
+
+export const grantCredentialSchema = z.object({
+  credentialId: id,
+  permission: z.enum(["viewer", "editor"]),
+  userId: id,
+});
+
+export const createShareSchema = z.object({
+  ciphertext: z.string().min(1).max(MAX_SHARE_CIPHERTEXT),
+  credentialId: id,
+  iv: z.string().min(1).max(64),
+  maxViews: z.number().int().min(1).max(MAX_SHARE_VIEWS),
+  ttlMs: z.number().int().min(MIN_SHARE_TTL_MS).max(MAX_SHARE_TTL_MS),
+});
+
+const assignableRole = z.enum(["admin", "member"]);
+
+export const createInviteSchema = z.object({
+  email: z.email(),
+  role: assignableRole,
+});
+
+export const changeRoleSchema = z.object({ role: assignableRole, userId: id });
+
+export const settingsSchema = z
+  .object({
+    membersCanCreateProjects: z.boolean().optional(),
+    requireStrongAuth: z.boolean().optional(),
+  })
+  .refine((patch) => Object.keys(patch).length > 0, "Nothing to change.");

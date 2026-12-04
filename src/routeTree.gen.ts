@@ -10,20 +10,60 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppWelcomeRouteImport } from './routes/_app/welcome'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ResetTokenRouteImport } from './routes/reset.$token'
 import { Route as SIdRouteImport } from './routes/s.$id'
 import { Route as AppProjectsProjectIdRouteImport } from './routes/_app/projects.$projectId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1AuditRouteImport } from './routes/api/v1/audit'
+import { Route as ApiV1ConfigRouteImport } from './routes/api/v1/config'
+import { Route as ApiV1InvitesRouteImport } from './routes/api/v1/invites'
+import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1SearchIndexRouteImport } from './routes/api/v1/search-index'
+import { Route as ApiV1SettingsRouteImport } from './routes/api/v1/settings'
+import { Route as ApiV1LinksLinkIdRouteImport } from './routes/api/v1/links/$linkId'
+import { Route as ApiV1MembersIndexRouteImport } from './routes/api/v1/members/index'
+import { Route as ApiV1ProjectsIndexRouteImport } from './routes/api/v1/projects/index'
+import { Route as ApiV1SessionsIndexRouteImport } from './routes/api/v1/sessions/index'
+import { Route as ApiV1SessionsSessionIdRouteImport } from './routes/api/v1/sessions/$sessionId'
+import { Route as ApiV1CredentialsCredentialIdIndexRouteImport } from './routes/api/v1/credentials/$credentialId/index'
+import { Route as ApiV1CredentialsCredentialIdRevealRouteImport } from './routes/api/v1/credentials/$credentialId/reveal'
+import { Route as ApiV1CredentialsCredentialIdSharesRouteImport } from './routes/api/v1/credentials/$credentialId/shares'
+import { Route as ApiV1CredentialsCredentialIdTotpRouteImport } from './routes/api/v1/credentials/$credentialId/totp'
+import { Route as ApiV1CredentialsCredentialIdVersionsRouteImport } from './routes/api/v1/credentials/$credentialId/versions'
+import { Route as ApiV1MembersUserIdIndexRouteImport } from './routes/api/v1/members/$userId/index'
+import { Route as ApiV1MembersUserIdOffboardRouteImport } from './routes/api/v1/members/$userId/offboard'
+import { Route as ApiV1MembersUserIdResetLinkRouteImport } from './routes/api/v1/members/$userId/reset-link'
+import { Route as ApiV1ProjectsProjectIdIndexRouteImport } from './routes/api/v1/projects/$projectId/index'
+import { Route as ApiV1ProjectsProjectIdAccessRouteImport } from './routes/api/v1/projects/$projectId/access'
+import { Route as ApiV1ProjectsProjectIdArchiveRouteImport } from './routes/api/v1/projects/$projectId/archive'
+import { Route as ApiV1ProjectsProjectIdCredentialsRouteImport } from './routes/api/v1/projects/$projectId/credentials'
+import { Route as ApiV1VersionsVersionIdRestoreRouteImport } from './routes/api/v1/versions/$versionId/restore'
+import { Route as ApiV1CredentialsCredentialIdAttachmentsFileIndexRouteImport } from './routes/api/v1/credentials/$credentialId/attachments/$fileIndex'
+import { Route as ApiV1CredentialsCredentialIdGrantsUserIdRouteImport } from './routes/api/v1/credentials/$credentialId/grants/$userId'
+import { Route as ApiV1ProjectsProjectIdMembersUserIdRouteImport } from './routes/api/v1/projects/$projectId/members/$userId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthzRoute = HealthzRouteImport.update({
+  id: '/healthz',
+  path: '/healthz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -56,6 +96,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWelcomeRoute = AppWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => AppRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -81,99 +126,458 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1AuditRoute = ApiV1AuditRouteImport.update({
+  id: '/api/v1/audit',
+  path: '/api/v1/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ConfigRoute = ApiV1ConfigRouteImport.update({
+  id: '/api/v1/config',
+  path: '/api/v1/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1InvitesRoute = ApiV1InvitesRouteImport.update({
+  id: '/api/v1/invites',
+  path: '/api/v1/invites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MeRoute = ApiV1MeRouteImport.update({
+  id: '/api/v1/me',
+  path: '/api/v1/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SearchIndexRoute = ApiV1SearchIndexRouteImport.update({
+  id: '/api/v1/search-index',
+  path: '/api/v1/search-index',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SettingsRoute = ApiV1SettingsRouteImport.update({
+  id: '/api/v1/settings',
+  path: '/api/v1/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1LinksLinkIdRoute = ApiV1LinksLinkIdRouteImport.update({
+  id: '/api/v1/links/$linkId',
+  path: '/api/v1/links/$linkId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MembersIndexRoute = ApiV1MembersIndexRouteImport.update({
+  id: '/api/v1/members/',
+  path: '/api/v1/members/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsIndexRoute = ApiV1ProjectsIndexRouteImport.update({
+  id: '/api/v1/projects/',
+  path: '/api/v1/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SessionsIndexRoute = ApiV1SessionsIndexRouteImport.update({
+  id: '/api/v1/sessions/',
+  path: '/api/v1/sessions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SessionsSessionIdRoute = ApiV1SessionsSessionIdRouteImport.update({
+  id: '/api/v1/sessions/$sessionId',
+  path: '/api/v1/sessions/$sessionId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1CredentialsCredentialIdIndexRoute =
+  ApiV1CredentialsCredentialIdIndexRouteImport.update({
+    id: '/api/v1/credentials/$credentialId/',
+    path: '/api/v1/credentials/$credentialId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1CredentialsCredentialIdRevealRoute =
+  ApiV1CredentialsCredentialIdRevealRouteImport.update({
+    id: '/api/v1/credentials/$credentialId/reveal',
+    path: '/api/v1/credentials/$credentialId/reveal',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1CredentialsCredentialIdSharesRoute =
+  ApiV1CredentialsCredentialIdSharesRouteImport.update({
+    id: '/api/v1/credentials/$credentialId/shares',
+    path: '/api/v1/credentials/$credentialId/shares',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1CredentialsCredentialIdTotpRoute =
+  ApiV1CredentialsCredentialIdTotpRouteImport.update({
+    id: '/api/v1/credentials/$credentialId/totp',
+    path: '/api/v1/credentials/$credentialId/totp',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1CredentialsCredentialIdVersionsRoute =
+  ApiV1CredentialsCredentialIdVersionsRouteImport.update({
+    id: '/api/v1/credentials/$credentialId/versions',
+    path: '/api/v1/credentials/$credentialId/versions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1MembersUserIdIndexRoute = ApiV1MembersUserIdIndexRouteImport.update({
+  id: '/api/v1/members/$userId/',
+  path: '/api/v1/members/$userId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MembersUserIdOffboardRoute =
+  ApiV1MembersUserIdOffboardRouteImport.update({
+    id: '/api/v1/members/$userId/offboard',
+    path: '/api/v1/members/$userId/offboard',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1MembersUserIdResetLinkRoute =
+  ApiV1MembersUserIdResetLinkRouteImport.update({
+    id: '/api/v1/members/$userId/reset-link',
+    path: '/api/v1/members/$userId/reset-link',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1ProjectsProjectIdIndexRoute =
+  ApiV1ProjectsProjectIdIndexRouteImport.update({
+    id: '/api/v1/projects/$projectId/',
+    path: '/api/v1/projects/$projectId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1ProjectsProjectIdAccessRoute =
+  ApiV1ProjectsProjectIdAccessRouteImport.update({
+    id: '/api/v1/projects/$projectId/access',
+    path: '/api/v1/projects/$projectId/access',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1ProjectsProjectIdArchiveRoute =
+  ApiV1ProjectsProjectIdArchiveRouteImport.update({
+    id: '/api/v1/projects/$projectId/archive',
+    path: '/api/v1/projects/$projectId/archive',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1ProjectsProjectIdCredentialsRoute =
+  ApiV1ProjectsProjectIdCredentialsRouteImport.update({
+    id: '/api/v1/projects/$projectId/credentials',
+    path: '/api/v1/projects/$projectId/credentials',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1VersionsVersionIdRestoreRoute =
+  ApiV1VersionsVersionIdRestoreRouteImport.update({
+    id: '/api/v1/versions/$versionId/restore',
+    path: '/api/v1/versions/$versionId/restore',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute =
+  ApiV1CredentialsCredentialIdAttachmentsFileIndexRouteImport.update({
+    id: '/api/v1/credentials/$credentialId/attachments/$fileIndex',
+    path: '/api/v1/credentials/$credentialId/attachments/$fileIndex',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1CredentialsCredentialIdGrantsUserIdRoute =
+  ApiV1CredentialsCredentialIdGrantsUserIdRouteImport.update({
+    id: '/api/v1/credentials/$credentialId/grants/$userId',
+    path: '/api/v1/credentials/$credentialId/grants/$userId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1ProjectsProjectIdMembersUserIdRoute =
+  ApiV1ProjectsProjectIdMembersUserIdRouteImport.update({
+    id: '/api/v1/projects/$projectId/members/$userId',
+    path: '/api/v1/projects/$projectId/members/$userId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/about': typeof AboutRoute
+  '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/audit': typeof AppAuditRoute
   '/members': typeof AppMembersRoute
   '/settings': typeof AppSettingsRoute
+  '/welcome': typeof AppWelcomeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset/$token': typeof ResetTokenRoute
   '/s/$id': typeof SIdRoute
   '/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/audit': typeof ApiV1AuditRoute
+  '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/invites': typeof ApiV1InvitesRoute
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/search-index': typeof ApiV1SearchIndexRoute
+  '/api/v1/settings': typeof ApiV1SettingsRoute
+  '/api/v1/links/$linkId': typeof ApiV1LinksLinkIdRoute
+  '/api/v1/sessions/$sessionId': typeof ApiV1SessionsSessionIdRoute
+  '/api/v1/members/': typeof ApiV1MembersIndexRoute
+  '/api/v1/projects/': typeof ApiV1ProjectsIndexRoute
+  '/api/v1/sessions/': typeof ApiV1SessionsIndexRoute
+  '/api/v1/credentials/$credentialId/reveal': typeof ApiV1CredentialsCredentialIdRevealRoute
+  '/api/v1/credentials/$credentialId/shares': typeof ApiV1CredentialsCredentialIdSharesRoute
+  '/api/v1/credentials/$credentialId/totp': typeof ApiV1CredentialsCredentialIdTotpRoute
+  '/api/v1/credentials/$credentialId/versions': typeof ApiV1CredentialsCredentialIdVersionsRoute
+  '/api/v1/members/$userId/offboard': typeof ApiV1MembersUserIdOffboardRoute
+  '/api/v1/members/$userId/reset-link': typeof ApiV1MembersUserIdResetLinkRoute
+  '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
+  '/api/v1/projects/$projectId/archive': typeof ApiV1ProjectsProjectIdArchiveRoute
+  '/api/v1/projects/$projectId/credentials': typeof ApiV1ProjectsProjectIdCredentialsRoute
+  '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
+  '/api/v1/credentials/$credentialId/': typeof ApiV1CredentialsCredentialIdIndexRoute
+  '/api/v1/members/$userId/': typeof ApiV1MembersUserIdIndexRoute
+  '/api/v1/projects/$projectId/': typeof ApiV1ProjectsProjectIdIndexRoute
+  '/api/v1/credentials/$credentialId/attachments/$fileIndex': typeof ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute
+  '/api/v1/credentials/$credentialId/grants/$userId': typeof ApiV1CredentialsCredentialIdGrantsUserIdRoute
+  '/api/v1/projects/$projectId/members/$userId': typeof ApiV1ProjectsProjectIdMembersUserIdRoute
 }
 export interface FileRoutesByTo {
+  '/about': typeof AboutRoute
+  '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/audit': typeof AppAuditRoute
   '/members': typeof AppMembersRoute
   '/settings': typeof AppSettingsRoute
+  '/welcome': typeof AppWelcomeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset/$token': typeof ResetTokenRoute
   '/s/$id': typeof SIdRoute
   '/': typeof AppIndexRoute
   '/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/audit': typeof ApiV1AuditRoute
+  '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/invites': typeof ApiV1InvitesRoute
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/search-index': typeof ApiV1SearchIndexRoute
+  '/api/v1/settings': typeof ApiV1SettingsRoute
+  '/api/v1/links/$linkId': typeof ApiV1LinksLinkIdRoute
+  '/api/v1/sessions/$sessionId': typeof ApiV1SessionsSessionIdRoute
+  '/api/v1/members': typeof ApiV1MembersIndexRoute
+  '/api/v1/projects': typeof ApiV1ProjectsIndexRoute
+  '/api/v1/sessions': typeof ApiV1SessionsIndexRoute
+  '/api/v1/credentials/$credentialId/reveal': typeof ApiV1CredentialsCredentialIdRevealRoute
+  '/api/v1/credentials/$credentialId/shares': typeof ApiV1CredentialsCredentialIdSharesRoute
+  '/api/v1/credentials/$credentialId/totp': typeof ApiV1CredentialsCredentialIdTotpRoute
+  '/api/v1/credentials/$credentialId/versions': typeof ApiV1CredentialsCredentialIdVersionsRoute
+  '/api/v1/members/$userId/offboard': typeof ApiV1MembersUserIdOffboardRoute
+  '/api/v1/members/$userId/reset-link': typeof ApiV1MembersUserIdResetLinkRoute
+  '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
+  '/api/v1/projects/$projectId/archive': typeof ApiV1ProjectsProjectIdArchiveRoute
+  '/api/v1/projects/$projectId/credentials': typeof ApiV1ProjectsProjectIdCredentialsRoute
+  '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
+  '/api/v1/credentials/$credentialId': typeof ApiV1CredentialsCredentialIdIndexRoute
+  '/api/v1/members/$userId': typeof ApiV1MembersUserIdIndexRoute
+  '/api/v1/projects/$projectId': typeof ApiV1ProjectsProjectIdIndexRoute
+  '/api/v1/credentials/$credentialId/attachments/$fileIndex': typeof ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute
+  '/api/v1/credentials/$credentialId/grants/$userId': typeof ApiV1CredentialsCredentialIdGrantsUserIdRoute
+  '/api/v1/projects/$projectId/members/$userId': typeof ApiV1ProjectsProjectIdMembersUserIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/about': typeof AboutRoute
+  '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/_app/audit': typeof AppAuditRoute
   '/_app/members': typeof AppMembersRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/welcome': typeof AppWelcomeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset/$token': typeof ResetTokenRoute
   '/s/$id': typeof SIdRoute
   '/_app/': typeof AppIndexRoute
   '/_app/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/audit': typeof ApiV1AuditRoute
+  '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/invites': typeof ApiV1InvitesRoute
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/search-index': typeof ApiV1SearchIndexRoute
+  '/api/v1/settings': typeof ApiV1SettingsRoute
+  '/api/v1/links/$linkId': typeof ApiV1LinksLinkIdRoute
+  '/api/v1/sessions/$sessionId': typeof ApiV1SessionsSessionIdRoute
+  '/api/v1/members/': typeof ApiV1MembersIndexRoute
+  '/api/v1/projects/': typeof ApiV1ProjectsIndexRoute
+  '/api/v1/sessions/': typeof ApiV1SessionsIndexRoute
+  '/api/v1/credentials/$credentialId/reveal': typeof ApiV1CredentialsCredentialIdRevealRoute
+  '/api/v1/credentials/$credentialId/shares': typeof ApiV1CredentialsCredentialIdSharesRoute
+  '/api/v1/credentials/$credentialId/totp': typeof ApiV1CredentialsCredentialIdTotpRoute
+  '/api/v1/credentials/$credentialId/versions': typeof ApiV1CredentialsCredentialIdVersionsRoute
+  '/api/v1/members/$userId/offboard': typeof ApiV1MembersUserIdOffboardRoute
+  '/api/v1/members/$userId/reset-link': typeof ApiV1MembersUserIdResetLinkRoute
+  '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
+  '/api/v1/projects/$projectId/archive': typeof ApiV1ProjectsProjectIdArchiveRoute
+  '/api/v1/projects/$projectId/credentials': typeof ApiV1ProjectsProjectIdCredentialsRoute
+  '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
+  '/api/v1/credentials/$credentialId/': typeof ApiV1CredentialsCredentialIdIndexRoute
+  '/api/v1/members/$userId/': typeof ApiV1MembersUserIdIndexRoute
+  '/api/v1/projects/$projectId/': typeof ApiV1ProjectsProjectIdIndexRoute
+  '/api/v1/credentials/$credentialId/attachments/$fileIndex': typeof ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute
+  '/api/v1/credentials/$credentialId/grants/$userId': typeof ApiV1CredentialsCredentialIdGrantsUserIdRoute
+  '/api/v1/projects/$projectId/members/$userId': typeof ApiV1ProjectsProjectIdMembersUserIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/healthz'
     | '/login'
     | '/setup'
     | '/audit'
     | '/members'
     | '/settings'
+    | '/welcome'
     | '/invite/$token'
     | '/reset/$token'
     | '/s/$id'
     | '/projects/$projectId'
     | '/api/auth/$'
+    | '/api/v1/audit'
+    | '/api/v1/config'
+    | '/api/v1/invites'
+    | '/api/v1/me'
+    | '/api/v1/search-index'
+    | '/api/v1/settings'
+    | '/api/v1/links/$linkId'
+    | '/api/v1/sessions/$sessionId'
+    | '/api/v1/members/'
+    | '/api/v1/projects/'
+    | '/api/v1/sessions/'
+    | '/api/v1/credentials/$credentialId/reveal'
+    | '/api/v1/credentials/$credentialId/shares'
+    | '/api/v1/credentials/$credentialId/totp'
+    | '/api/v1/credentials/$credentialId/versions'
+    | '/api/v1/members/$userId/offboard'
+    | '/api/v1/members/$userId/reset-link'
+    | '/api/v1/projects/$projectId/access'
+    | '/api/v1/projects/$projectId/archive'
+    | '/api/v1/projects/$projectId/credentials'
+    | '/api/v1/versions/$versionId/restore'
+    | '/api/v1/credentials/$credentialId/'
+    | '/api/v1/members/$userId/'
+    | '/api/v1/projects/$projectId/'
+    | '/api/v1/credentials/$credentialId/attachments/$fileIndex'
+    | '/api/v1/credentials/$credentialId/grants/$userId'
+    | '/api/v1/projects/$projectId/members/$userId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/about'
+    | '/healthz'
     | '/login'
     | '/setup'
     | '/audit'
     | '/members'
     | '/settings'
+    | '/welcome'
     | '/invite/$token'
     | '/reset/$token'
     | '/s/$id'
     | '/'
     | '/projects/$projectId'
     | '/api/auth/$'
+    | '/api/v1/audit'
+    | '/api/v1/config'
+    | '/api/v1/invites'
+    | '/api/v1/me'
+    | '/api/v1/search-index'
+    | '/api/v1/settings'
+    | '/api/v1/links/$linkId'
+    | '/api/v1/sessions/$sessionId'
+    | '/api/v1/members'
+    | '/api/v1/projects'
+    | '/api/v1/sessions'
+    | '/api/v1/credentials/$credentialId/reveal'
+    | '/api/v1/credentials/$credentialId/shares'
+    | '/api/v1/credentials/$credentialId/totp'
+    | '/api/v1/credentials/$credentialId/versions'
+    | '/api/v1/members/$userId/offboard'
+    | '/api/v1/members/$userId/reset-link'
+    | '/api/v1/projects/$projectId/access'
+    | '/api/v1/projects/$projectId/archive'
+    | '/api/v1/projects/$projectId/credentials'
+    | '/api/v1/versions/$versionId/restore'
+    | '/api/v1/credentials/$credentialId'
+    | '/api/v1/members/$userId'
+    | '/api/v1/projects/$projectId'
+    | '/api/v1/credentials/$credentialId/attachments/$fileIndex'
+    | '/api/v1/credentials/$credentialId/grants/$userId'
+    | '/api/v1/projects/$projectId/members/$userId'
   id:
     | '__root__'
     | '/_app'
+    | '/about'
+    | '/healthz'
     | '/login'
     | '/setup'
     | '/_app/audit'
     | '/_app/members'
     | '/_app/settings'
+    | '/_app/welcome'
     | '/invite/$token'
     | '/reset/$token'
     | '/s/$id'
     | '/_app/'
     | '/_app/projects/$projectId'
     | '/api/auth/$'
+    | '/api/v1/audit'
+    | '/api/v1/config'
+    | '/api/v1/invites'
+    | '/api/v1/me'
+    | '/api/v1/search-index'
+    | '/api/v1/settings'
+    | '/api/v1/links/$linkId'
+    | '/api/v1/sessions/$sessionId'
+    | '/api/v1/members/'
+    | '/api/v1/projects/'
+    | '/api/v1/sessions/'
+    | '/api/v1/credentials/$credentialId/reveal'
+    | '/api/v1/credentials/$credentialId/shares'
+    | '/api/v1/credentials/$credentialId/totp'
+    | '/api/v1/credentials/$credentialId/versions'
+    | '/api/v1/members/$userId/offboard'
+    | '/api/v1/members/$userId/reset-link'
+    | '/api/v1/projects/$projectId/access'
+    | '/api/v1/projects/$projectId/archive'
+    | '/api/v1/projects/$projectId/credentials'
+    | '/api/v1/versions/$versionId/restore'
+    | '/api/v1/credentials/$credentialId/'
+    | '/api/v1/members/$userId/'
+    | '/api/v1/projects/$projectId/'
+    | '/api/v1/credentials/$credentialId/attachments/$fileIndex'
+    | '/api/v1/credentials/$credentialId/grants/$userId'
+    | '/api/v1/projects/$projectId/members/$userId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  AboutRoute: typeof AboutRoute
+  HealthzRoute: typeof HealthzRoute
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ResetTokenRoute: typeof ResetTokenRoute
   SIdRoute: typeof SIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1AuditRoute: typeof ApiV1AuditRoute
+  ApiV1ConfigRoute: typeof ApiV1ConfigRoute
+  ApiV1InvitesRoute: typeof ApiV1InvitesRoute
+  ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1SearchIndexRoute: typeof ApiV1SearchIndexRoute
+  ApiV1SettingsRoute: typeof ApiV1SettingsRoute
+  ApiV1LinksLinkIdRoute: typeof ApiV1LinksLinkIdRoute
+  ApiV1SessionsSessionIdRoute: typeof ApiV1SessionsSessionIdRoute
+  ApiV1MembersIndexRoute: typeof ApiV1MembersIndexRoute
+  ApiV1ProjectsIndexRoute: typeof ApiV1ProjectsIndexRoute
+  ApiV1SessionsIndexRoute: typeof ApiV1SessionsIndexRoute
+  ApiV1CredentialsCredentialIdRevealRoute: typeof ApiV1CredentialsCredentialIdRevealRoute
+  ApiV1CredentialsCredentialIdSharesRoute: typeof ApiV1CredentialsCredentialIdSharesRoute
+  ApiV1CredentialsCredentialIdTotpRoute: typeof ApiV1CredentialsCredentialIdTotpRoute
+  ApiV1CredentialsCredentialIdVersionsRoute: typeof ApiV1CredentialsCredentialIdVersionsRoute
+  ApiV1MembersUserIdOffboardRoute: typeof ApiV1MembersUserIdOffboardRoute
+  ApiV1MembersUserIdResetLinkRoute: typeof ApiV1MembersUserIdResetLinkRoute
+  ApiV1ProjectsProjectIdAccessRoute: typeof ApiV1ProjectsProjectIdAccessRoute
+  ApiV1ProjectsProjectIdArchiveRoute: typeof ApiV1ProjectsProjectIdArchiveRoute
+  ApiV1ProjectsProjectIdCredentialsRoute: typeof ApiV1ProjectsProjectIdCredentialsRoute
+  ApiV1VersionsVersionIdRestoreRoute: typeof ApiV1VersionsVersionIdRestoreRoute
+  ApiV1CredentialsCredentialIdIndexRoute: typeof ApiV1CredentialsCredentialIdIndexRoute
+  ApiV1MembersUserIdIndexRoute: typeof ApiV1MembersUserIdIndexRoute
+  ApiV1ProjectsProjectIdIndexRoute: typeof ApiV1ProjectsProjectIdIndexRoute
+  ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute: typeof ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute
+  ApiV1CredentialsCredentialIdGrantsUserIdRoute: typeof ApiV1CredentialsCredentialIdGrantsUserIdRoute
+  ApiV1ProjectsProjectIdMembersUserIdRoute: typeof ApiV1ProjectsProjectIdMembersUserIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -183,6 +587,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/healthz': {
+      id: '/healthz'
+      path: '/healthz'
+      fullPath: '/healthz'
+      preLoaderRoute: typeof HealthzRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -227,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/welcome': {
+      id: '/_app/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof AppWelcomeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -262,6 +687,195 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/audit': {
+      id: '/api/v1/audit'
+      path: '/api/v1/audit'
+      fullPath: '/api/v1/audit'
+      preLoaderRoute: typeof ApiV1AuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/config': {
+      id: '/api/v1/config'
+      path: '/api/v1/config'
+      fullPath: '/api/v1/config'
+      preLoaderRoute: typeof ApiV1ConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/invites': {
+      id: '/api/v1/invites'
+      path: '/api/v1/invites'
+      fullPath: '/api/v1/invites'
+      preLoaderRoute: typeof ApiV1InvitesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/me': {
+      id: '/api/v1/me'
+      path: '/api/v1/me'
+      fullPath: '/api/v1/me'
+      preLoaderRoute: typeof ApiV1MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/search-index': {
+      id: '/api/v1/search-index'
+      path: '/api/v1/search-index'
+      fullPath: '/api/v1/search-index'
+      preLoaderRoute: typeof ApiV1SearchIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/settings': {
+      id: '/api/v1/settings'
+      path: '/api/v1/settings'
+      fullPath: '/api/v1/settings'
+      preLoaderRoute: typeof ApiV1SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/links/$linkId': {
+      id: '/api/v1/links/$linkId'
+      path: '/api/v1/links/$linkId'
+      fullPath: '/api/v1/links/$linkId'
+      preLoaderRoute: typeof ApiV1LinksLinkIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/members/': {
+      id: '/api/v1/members/'
+      path: '/api/v1/members'
+      fullPath: '/api/v1/members/'
+      preLoaderRoute: typeof ApiV1MembersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/': {
+      id: '/api/v1/projects/'
+      path: '/api/v1/projects'
+      fullPath: '/api/v1/projects/'
+      preLoaderRoute: typeof ApiV1ProjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/sessions/': {
+      id: '/api/v1/sessions/'
+      path: '/api/v1/sessions'
+      fullPath: '/api/v1/sessions/'
+      preLoaderRoute: typeof ApiV1SessionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/sessions/$sessionId': {
+      id: '/api/v1/sessions/$sessionId'
+      path: '/api/v1/sessions/$sessionId'
+      fullPath: '/api/v1/sessions/$sessionId'
+      preLoaderRoute: typeof ApiV1SessionsSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/credentials/$credentialId/': {
+      id: '/api/v1/credentials/$credentialId/'
+      path: '/api/v1/credentials/$credentialId'
+      fullPath: '/api/v1/credentials/$credentialId/'
+      preLoaderRoute: typeof ApiV1CredentialsCredentialIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/credentials/$credentialId/reveal': {
+      id: '/api/v1/credentials/$credentialId/reveal'
+      path: '/api/v1/credentials/$credentialId/reveal'
+      fullPath: '/api/v1/credentials/$credentialId/reveal'
+      preLoaderRoute: typeof ApiV1CredentialsCredentialIdRevealRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/credentials/$credentialId/shares': {
+      id: '/api/v1/credentials/$credentialId/shares'
+      path: '/api/v1/credentials/$credentialId/shares'
+      fullPath: '/api/v1/credentials/$credentialId/shares'
+      preLoaderRoute: typeof ApiV1CredentialsCredentialIdSharesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/credentials/$credentialId/totp': {
+      id: '/api/v1/credentials/$credentialId/totp'
+      path: '/api/v1/credentials/$credentialId/totp'
+      fullPath: '/api/v1/credentials/$credentialId/totp'
+      preLoaderRoute: typeof ApiV1CredentialsCredentialIdTotpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/credentials/$credentialId/versions': {
+      id: '/api/v1/credentials/$credentialId/versions'
+      path: '/api/v1/credentials/$credentialId/versions'
+      fullPath: '/api/v1/credentials/$credentialId/versions'
+      preLoaderRoute: typeof ApiV1CredentialsCredentialIdVersionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/members/$userId/': {
+      id: '/api/v1/members/$userId/'
+      path: '/api/v1/members/$userId'
+      fullPath: '/api/v1/members/$userId/'
+      preLoaderRoute: typeof ApiV1MembersUserIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/members/$userId/offboard': {
+      id: '/api/v1/members/$userId/offboard'
+      path: '/api/v1/members/$userId/offboard'
+      fullPath: '/api/v1/members/$userId/offboard'
+      preLoaderRoute: typeof ApiV1MembersUserIdOffboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/members/$userId/reset-link': {
+      id: '/api/v1/members/$userId/reset-link'
+      path: '/api/v1/members/$userId/reset-link'
+      fullPath: '/api/v1/members/$userId/reset-link'
+      preLoaderRoute: typeof ApiV1MembersUserIdResetLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$projectId/': {
+      id: '/api/v1/projects/$projectId/'
+      path: '/api/v1/projects/$projectId'
+      fullPath: '/api/v1/projects/$projectId/'
+      preLoaderRoute: typeof ApiV1ProjectsProjectIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$projectId/access': {
+      id: '/api/v1/projects/$projectId/access'
+      path: '/api/v1/projects/$projectId/access'
+      fullPath: '/api/v1/projects/$projectId/access'
+      preLoaderRoute: typeof ApiV1ProjectsProjectIdAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$projectId/archive': {
+      id: '/api/v1/projects/$projectId/archive'
+      path: '/api/v1/projects/$projectId/archive'
+      fullPath: '/api/v1/projects/$projectId/archive'
+      preLoaderRoute: typeof ApiV1ProjectsProjectIdArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$projectId/credentials': {
+      id: '/api/v1/projects/$projectId/credentials'
+      path: '/api/v1/projects/$projectId/credentials'
+      fullPath: '/api/v1/projects/$projectId/credentials'
+      preLoaderRoute: typeof ApiV1ProjectsProjectIdCredentialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/versions/$versionId/restore': {
+      id: '/api/v1/versions/$versionId/restore'
+      path: '/api/v1/versions/$versionId/restore'
+      fullPath: '/api/v1/versions/$versionId/restore'
+      preLoaderRoute: typeof ApiV1VersionsVersionIdRestoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/credentials/$credentialId/attachments/$fileIndex': {
+      id: '/api/v1/credentials/$credentialId/attachments/$fileIndex'
+      path: '/api/v1/credentials/$credentialId/attachments/$fileIndex'
+      fullPath: '/api/v1/credentials/$credentialId/attachments/$fileIndex'
+      preLoaderRoute: typeof ApiV1CredentialsCredentialIdAttachmentsFileIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/credentials/$credentialId/grants/$userId': {
+      id: '/api/v1/credentials/$credentialId/grants/$userId'
+      path: '/api/v1/credentials/$credentialId/grants/$userId'
+      fullPath: '/api/v1/credentials/$credentialId/grants/$userId'
+      preLoaderRoute: typeof ApiV1CredentialsCredentialIdGrantsUserIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$projectId/members/$userId': {
+      id: '/api/v1/projects/$projectId/members/$userId'
+      path: '/api/v1/projects/$projectId/members/$userId'
+      fullPath: '/api/v1/projects/$projectId/members/$userId'
+      preLoaderRoute: typeof ApiV1ProjectsProjectIdMembersUserIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -269,6 +883,7 @@ interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
   AppMembersRoute: typeof AppMembersRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppWelcomeRoute: typeof AppWelcomeRoute
   AppIndexRoute: typeof AppIndexRoute
   AppProjectsProjectIdRoute: typeof AppProjectsProjectIdRoute
 }
@@ -277,6 +892,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuditRoute: AppAuditRoute,
   AppMembersRoute: AppMembersRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppWelcomeRoute: AppWelcomeRoute,
   AppIndexRoute: AppIndexRoute,
   AppProjectsProjectIdRoute: AppProjectsProjectIdRoute,
 }
@@ -285,12 +901,49 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  AboutRoute: AboutRoute,
+  HealthzRoute: HealthzRoute,
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
   InviteTokenRoute: InviteTokenRoute,
   ResetTokenRoute: ResetTokenRoute,
   SIdRoute: SIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1AuditRoute: ApiV1AuditRoute,
+  ApiV1ConfigRoute: ApiV1ConfigRoute,
+  ApiV1InvitesRoute: ApiV1InvitesRoute,
+  ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1SearchIndexRoute: ApiV1SearchIndexRoute,
+  ApiV1SettingsRoute: ApiV1SettingsRoute,
+  ApiV1LinksLinkIdRoute: ApiV1LinksLinkIdRoute,
+  ApiV1SessionsSessionIdRoute: ApiV1SessionsSessionIdRoute,
+  ApiV1MembersIndexRoute: ApiV1MembersIndexRoute,
+  ApiV1ProjectsIndexRoute: ApiV1ProjectsIndexRoute,
+  ApiV1SessionsIndexRoute: ApiV1SessionsIndexRoute,
+  ApiV1CredentialsCredentialIdRevealRoute:
+    ApiV1CredentialsCredentialIdRevealRoute,
+  ApiV1CredentialsCredentialIdSharesRoute:
+    ApiV1CredentialsCredentialIdSharesRoute,
+  ApiV1CredentialsCredentialIdTotpRoute: ApiV1CredentialsCredentialIdTotpRoute,
+  ApiV1CredentialsCredentialIdVersionsRoute:
+    ApiV1CredentialsCredentialIdVersionsRoute,
+  ApiV1MembersUserIdOffboardRoute: ApiV1MembersUserIdOffboardRoute,
+  ApiV1MembersUserIdResetLinkRoute: ApiV1MembersUserIdResetLinkRoute,
+  ApiV1ProjectsProjectIdAccessRoute: ApiV1ProjectsProjectIdAccessRoute,
+  ApiV1ProjectsProjectIdArchiveRoute: ApiV1ProjectsProjectIdArchiveRoute,
+  ApiV1ProjectsProjectIdCredentialsRoute:
+    ApiV1ProjectsProjectIdCredentialsRoute,
+  ApiV1VersionsVersionIdRestoreRoute: ApiV1VersionsVersionIdRestoreRoute,
+  ApiV1CredentialsCredentialIdIndexRoute:
+    ApiV1CredentialsCredentialIdIndexRoute,
+  ApiV1MembersUserIdIndexRoute: ApiV1MembersUserIdIndexRoute,
+  ApiV1ProjectsProjectIdIndexRoute: ApiV1ProjectsProjectIdIndexRoute,
+  ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute:
+    ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute,
+  ApiV1CredentialsCredentialIdGrantsUserIdRoute:
+    ApiV1CredentialsCredentialIdGrantsUserIdRoute,
+  ApiV1ProjectsProjectIdMembersUserIdRoute:
+    ApiV1ProjectsProjectIdMembersUserIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

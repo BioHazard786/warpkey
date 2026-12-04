@@ -210,6 +210,7 @@ describe("access administration", () => {
         .where(and(eq(projectMember.userId, member.id)))
     ).resolves.toHaveLength(0);
   });
+
   describe("protected members", () => {
     it("never lets anyone remove an owner or admin from a project", async () => {
       const { manager, owner, p } = await setup();

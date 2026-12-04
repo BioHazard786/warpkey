@@ -199,38 +199,41 @@ export const listProjectAccess = async (
   projectId: string
 ) => {
   await assertProjectPermission(db, actor, projectId, "manager");
-  const members = await db
-    .select({
-      email: user.email,
-      name: user.name,
-      role: projectMember.role,
-      userId: user.id,
-    })
-    .from(projectMember)
-    .innerJoin(user, eq(user.id, projectMember.userId))
-    .where(
-      and(
-        eq(projectMember.projectId, projectId),
-        // Owners and admins see every project anyway, so a row for them is noise.
-        sql`coalesce(${user.role}, 'member') = 'member'`
+  const [members, grants, createdBy] = await Promise.all([
+    db
+      .select({
+        email: user.email,
+        name: user.name,
+        role: projectMember.role,
+        userId: user.id,
+      })
+      .from(projectMember)
+      .innerJoin(user, eq(user.id, projectMember.userId))
+      .where(
+        and(
+          eq(projectMember.projectId, projectId),
+          // Owners and admins see every project anyway, so a row for them is noise.
+          sql`coalesce(${user.role}, 'member') = 'member'`
+        )
       )
-    )
-    .orderBy(user.name);
-  const grants = await db
-    .select({
-      credentialId: credential.id,
-      credentialTitle: credential.title,
-      email: user.email,
-      name: user.name,
-      permission: credentialGrant.permission,
-      userId: user.id,
-    })
-    .from(credentialGrant)
-    .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
-    .innerJoin(user, eq(user.id, credentialGrant.userId))
-    .where(eq(credential.projectId, projectId))
-    .orderBy(user.name);
-  return { createdBy: await projectCreator(db, projectId), grants, members };
+      .orderBy(user.name),
+    db
+      .select({
+        credentialId: credential.id,
+        credentialTitle: credential.title,
+        email: user.email,
+        name: user.name,
+        permission: credentialGrant.permission,
+        userId: user.id,
+      })
+      .from(credentialGrant)
+      .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
+      .innerJoin(user, eq(user.id, credentialGrant.userId))
+      .where(eq(credential.projectId, projectId))
+      .orderBy(user.name),
+    projectCreator(db, projectId),
+  ]);
+  return { createdBy, grants, members };
 };
 
 /** People a manager can pick when assigning access. */

@@ -38,7 +38,9 @@ export const generatePassword = ({
   ];
   for (let i = chars.length - 1; i > 0; i -= 1) {
     const j = randomInt(i + 1);
-    [chars[i], chars[j]] = [chars[j] as string, chars[i] as string];
+    const tmp = chars[i] as string;
+    chars[i] = chars[j] as string;
+    chars[j] = tmp;
   }
   return chars.join("");
 };
