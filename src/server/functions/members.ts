@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { db } from "@/db";
+import { flagExposed, getBlastRadius } from "@/server/domain/exposure";
 import {
   createInvite,
   createResetLink,
@@ -70,3 +71,23 @@ export const offboardFn = createServerFn({ method: "POST" })
     await offboardMember(db, context.actor, data.userId);
     return { ok: true };
   });
+
+const exposureSchema = z.object({
+  projectId: z.string().min(1).optional(),
+  userId: z.string().min(1),
+});
+
+/** Admins for the whole workspace, managers for their project: the domain checks which. */
+export const blastRadiusFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(exposureSchema)
+  .handler(({ context, data }) =>
+    getBlastRadius(db, context.actor, data.userId, data.projectId)
+  );
+
+export const flagExposedFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(exposureSchema)
+  .handler(({ context, data }) =>
+    flagExposed(db, context.actor, data.userId, data.projectId)
+  );

@@ -17,6 +17,7 @@ Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, and runs entirely o
 - Built-in **authenticator codes** (TOTP). The secret stays on the server; the browser only ever sees the current 6-digit code.
 - **Version history** with restore, password generator, clipboard auto-clear (30s).
 - **Audit log** of reveals, downloads, edits, access changes and member actions.
+- **Blast radius**: for any person, see every credential they revealed and whether it has changed since. Flag the exposed ones for rotation in one click, workspace-wide or per project.
 - **Offboarding** revokes all access and flags every credential that person ever revealed for rotation. `rotate-by` dates flag credentials automatically (daily cron).
 - Sign-up is **invite-only**. Invite token + password, optionally GitHub / Google. Admins can also issue password-reset links.
 - **Passkeys** and **authenticator-app two-factor** (with backup codes). The owner can require everyone to set up one of the two before opening the vault. Only password sign-in asks for the code; GitHub and Google sign-ins don't. Passkeys are tied to the domain in `BETTER_AUTH_URL`.

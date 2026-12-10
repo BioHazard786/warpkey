@@ -5,6 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { z } from "zod";
 
+import { BlastRadiusSheet } from "@/components/blast-radius-sheet";
+import type { BlastRadiusTarget } from "@/components/blast-radius-sheet";
 import { CopyBlock } from "@/components/copy-block";
 import { TextField } from "@/components/form-fields";
 import { LocalTime } from "@/components/local-time";
@@ -76,6 +78,7 @@ const canResetPassword = (member: Member) =>
 const MemberActions = ({
   member,
   onChangeRole,
+  onExposure,
   onOffboard,
   onResetPassword,
   ownerView,
@@ -83,6 +86,7 @@ const MemberActions = ({
 }: {
   member: Member;
   onChangeRole: () => void;
+  onExposure: () => void;
   onOffboard: () => void;
   onResetPassword: () => void;
   ownerView: boolean;
@@ -102,21 +106,28 @@ const MemberActions = ({
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
       <DropdownMenuGroup>
-        {ownerView ? (
-          <DropdownMenuItem onClick={onChangeRole}>
-            {role === "admin" ? "Make member" : "Make admin"}
-          </DropdownMenuItem>
-        ) : null}
-        {/* OAuth-only members have no password to reset. */}
-        {canResetPassword(member) ? (
-          <DropdownMenuItem onClick={onResetPassword}>
-            Create password reset link
-          </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuItem onClick={onOffboard} variant="destructive">
-          Offboard
+        <DropdownMenuItem onClick={onExposure}>
+          What they&apos;ve seen
         </DropdownMenuItem>
       </DropdownMenuGroup>
+      {member.banned ? null : (
+        <DropdownMenuGroup>
+          {ownerView ? (
+            <DropdownMenuItem onClick={onChangeRole}>
+              {role === "admin" ? "Make member" : "Make admin"}
+            </DropdownMenuItem>
+          ) : null}
+          {/* OAuth-only members have no password to reset. */}
+          {canResetPassword(member) ? (
+            <DropdownMenuItem onClick={onResetPassword}>
+              Create password reset link
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuItem onClick={onOffboard} variant="destructive">
+            Offboard
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      )}
     </DropdownMenuContent>
   </DropdownMenu>
 );
@@ -188,6 +199,7 @@ const MembersPage = () => {
     url: string;
   } | null>(null);
   const [offboarding, setOffboarding] = useState<Member | null>(null);
+  const [exposure, setExposure] = useState<BlastRadiusTarget | null>(null);
 
   const run = async (action: () => Promise<unknown>, success?: string) => {
     try {
@@ -300,7 +312,7 @@ const MembersPage = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {manageable && !member.banned ? (
+                        {manageable ? (
                           <MemberActions
                             member={member}
                             onChangeRole={() =>
@@ -315,6 +327,12 @@ const MembersPage = () => {
                                   }),
                                 "Role updated"
                               )
+                            }
+                            onExposure={() =>
+                              setExposure({
+                                name: member.name,
+                                userId: member.id,
+                              })
                             }
                             onOffboard={() => setOffboarding(member)}
                             onResetPassword={() => resetPassword(member)}
@@ -416,7 +434,8 @@ const MembersPage = () => {
             <AlertDialogTitle>Offboard {offboarding?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               They&apos;ll be signed out everywhere and can&apos;t sign in
-              again. Remember to rotate any credentials they had access to.
+              again. Everything they revealed is flagged for rotation, and
+              you&apos;ll see the list next.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -426,10 +445,11 @@ const MembersPage = () => {
                 const target = offboarding;
                 setOffboarding(null);
                 if (target) {
-                  run(
-                    () => offboard({ data: { userId: target.id } }),
-                    "Member offboarded"
-                  );
+                  run(async () => {
+                    await offboard({ data: { userId: target.id } });
+                    // Straight to the rotation checklist.
+                    setExposure({ name: target.name, userId: target.id });
+                  }, "Member offboarded");
                 }
               }}
               variant="destructive"
@@ -439,6 +459,8 @@ const MembersPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <BlastRadiusSheet onClose={() => setExposure(null)} target={exposure} />
     </div>
   );
 };

@@ -1,8 +1,10 @@
-import { IconTrash } from "@tabler/icons-react";
+import { IconEye, IconTrash } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
+import { BlastRadiusSheet } from "@/components/blast-radius-sheet";
+import type { BlastRadiusTarget } from "@/components/blast-radius-sheet";
 import { Section } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -124,6 +126,9 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
   const [grantUser, setGrantUser] = useState<string | null>(null);
   const [grantPerm, setGrantPerm] = useState("viewer");
   const [grantUntil, setGrantUntil] = useState("");
+  const [exposure, setExposure] = useState<BlastRadiusTarget | null>(null);
+  const showExposure = (name: string, userId: string) =>
+    setExposure({ name, projectId, userId });
 
   const run = async (action: () => Promise<unknown>, done: string) => {
     try {
@@ -159,6 +164,15 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                   <ItemDescription>{m.email}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
+                  <Button
+                    aria-label={`What ${m.name} has seen`}
+                    onClick={() => showExposure(m.name, m.userId)}
+                    size="icon-sm"
+                    title="What they've seen"
+                    variant="ghost"
+                  >
+                    <IconEye />
+                  </Button>
                   {m.userId === data.access.createdBy ? (
                     <Badge variant="secondary">creator</Badge>
                   ) : (
@@ -191,13 +205,12 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                       <Button
                         aria-label={`Remove ${m.name}`}
                         onClick={() =>
-                          run(
-                            () =>
-                              removeMember({
-                                data: { projectId, userId: m.userId },
-                              }),
-                            "Member removed"
-                          )
+                          run(async () => {
+                            await removeMember({
+                              data: { projectId, userId: m.userId },
+                            });
+                            showExposure(m.name, m.userId);
+                          }, "Member removed")
                         }
                         size="icon-sm"
                         variant="ghost"
@@ -350,6 +363,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
           </Button>
         </FieldGroup>
       </Section>
+      <BlastRadiusSheet onClose={() => setExposure(null)} target={exposure} />
     </div>
   );
 };

@@ -1,9 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { account, session, user } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
 import {
-  auditLog,
   credential,
   credentialGrant,
   projectMember,
@@ -16,6 +15,7 @@ import { requireRole } from "./actor";
 import type { Actor } from "./actor";
 import { auditInsert } from "./audit";
 import { ForbiddenError, NotFoundError } from "./errors";
+import { revealedBy } from "./exposure";
 
 export { requireRole } from "./actor";
 export type { Actor } from "./actor";
@@ -97,12 +97,6 @@ export const changeRole = async (
   ]);
 };
 
-const REVEAL_ACTIONS = [
-  "credential.reveal",
-  "credential.download",
-  "credential.totp",
-];
-
 /**
  * Bans the user, revokes sessions and all access, and flags every credential
  * they ever revealed for rotation. Returns that checklist.
@@ -121,27 +115,12 @@ export const offboardMember = async (
     throw new ForbiddenError();
   }
 
-  const seen = await db
-    .selectDistinct({ id: auditLog.targetId })
-    .from(auditLog)
-    .where(
-      and(
-        eq(auditLog.actorId, targetId),
-        eq(auditLog.targetType, "credential"),
-        inArray(auditLog.action, REVEAL_ACTIONS)
-      )
-    );
-  const seenIds = seen.flatMap((r) => (r.id ? [r.id] : []));
-  const rotationRequired = seenIds.length
-    ? await db
-        .select({
-          id: credential.id,
-          projectId: credential.projectId,
-          title: credential.title,
-        })
-        .from(credential)
-        .where(inArray(credential.id, seenIds))
-    : [];
+  const seen = await revealedBy(db, targetId);
+  const rotationRequired = seen.map((c) => ({
+    id: c.id,
+    projectId: c.projectId,
+    title: c.title,
+  }));
 
   const statements = [
     db

@@ -20,6 +20,7 @@ const LABELS: Record<string, string> = {
   "credential.reveal": "revealed a credential",
   "credential.totp": "viewed a one-time code",
   "credential.update": "updated a credential",
+  "member.exposure_flag": "flagged a member's exposed credentials",
   "member.invite": "invited a member",
   "member.link_revoke": "revoked a link",
   "member.offboard": "offboarded a member",

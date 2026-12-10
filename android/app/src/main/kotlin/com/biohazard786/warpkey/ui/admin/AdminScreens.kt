@@ -78,6 +78,7 @@ private val ACTIONS =
     "credential.reveal" to "revealed a credential",
     "credential.totp" to "viewed a one-time code",
     "credential.update" to "updated a credential",
+    "member.exposure_flag" to "flagged a member's exposed credentials",
     "member.invite" to "invited a member",
     "member.link_revoke" to "revoked a link",
     "member.offboard" to "offboarded a member",

@@ -43,6 +43,7 @@ import { Route as ApiV1CredentialsCredentialIdSharesRouteImport } from './routes
 import { Route as ApiV1CredentialsCredentialIdTotpRouteImport } from './routes/api/v1/credentials/$credentialId/totp'
 import { Route as ApiV1CredentialsCredentialIdVersionsRouteImport } from './routes/api/v1/credentials/$credentialId/versions'
 import { Route as ApiV1MembersUserIdIndexRouteImport } from './routes/api/v1/members/$userId/index'
+import { Route as ApiV1MembersUserIdExposureRouteImport } from './routes/api/v1/members/$userId/exposure'
 import { Route as ApiV1MembersUserIdOffboardRouteImport } from './routes/api/v1/members/$userId/offboard'
 import { Route as ApiV1MembersUserIdResetLinkRouteImport } from './routes/api/v1/members/$userId/reset-link'
 import { Route as ApiV1ProjectsProjectIdIndexRouteImport } from './routes/api/v1/projects/$projectId/index'
@@ -229,6 +230,12 @@ const ApiV1MembersUserIdIndexRoute = ApiV1MembersUserIdIndexRouteImport.update({
   path: '/api/v1/members/$userId/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1MembersUserIdExposureRoute =
+  ApiV1MembersUserIdExposureRouteImport.update({
+    id: '/api/v1/members/$userId/exposure',
+    path: '/api/v1/members/$userId/exposure',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1MembersUserIdOffboardRoute =
   ApiV1MembersUserIdOffboardRouteImport.update({
     id: '/api/v1/members/$userId/offboard',
@@ -322,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/credentials/$credentialId/shares': typeof ApiV1CredentialsCredentialIdSharesRoute
   '/api/v1/credentials/$credentialId/totp': typeof ApiV1CredentialsCredentialIdTotpRoute
   '/api/v1/credentials/$credentialId/versions': typeof ApiV1CredentialsCredentialIdVersionsRoute
+  '/api/v1/members/$userId/exposure': typeof ApiV1MembersUserIdExposureRoute
   '/api/v1/members/$userId/offboard': typeof ApiV1MembersUserIdOffboardRoute
   '/api/v1/members/$userId/reset-link': typeof ApiV1MembersUserIdResetLinkRoute
   '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
@@ -367,6 +375,7 @@ export interface FileRoutesByTo {
   '/api/v1/credentials/$credentialId/shares': typeof ApiV1CredentialsCredentialIdSharesRoute
   '/api/v1/credentials/$credentialId/totp': typeof ApiV1CredentialsCredentialIdTotpRoute
   '/api/v1/credentials/$credentialId/versions': typeof ApiV1CredentialsCredentialIdVersionsRoute
+  '/api/v1/members/$userId/exposure': typeof ApiV1MembersUserIdExposureRoute
   '/api/v1/members/$userId/offboard': typeof ApiV1MembersUserIdOffboardRoute
   '/api/v1/members/$userId/reset-link': typeof ApiV1MembersUserIdResetLinkRoute
   '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
@@ -414,6 +423,7 @@ export interface FileRoutesById {
   '/api/v1/credentials/$credentialId/shares': typeof ApiV1CredentialsCredentialIdSharesRoute
   '/api/v1/credentials/$credentialId/totp': typeof ApiV1CredentialsCredentialIdTotpRoute
   '/api/v1/credentials/$credentialId/versions': typeof ApiV1CredentialsCredentialIdVersionsRoute
+  '/api/v1/members/$userId/exposure': typeof ApiV1MembersUserIdExposureRoute
   '/api/v1/members/$userId/offboard': typeof ApiV1MembersUserIdOffboardRoute
   '/api/v1/members/$userId/reset-link': typeof ApiV1MembersUserIdResetLinkRoute
   '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/api/v1/credentials/$credentialId/shares'
     | '/api/v1/credentials/$credentialId/totp'
     | '/api/v1/credentials/$credentialId/versions'
+    | '/api/v1/members/$userId/exposure'
     | '/api/v1/members/$userId/offboard'
     | '/api/v1/members/$userId/reset-link'
     | '/api/v1/projects/$projectId/access'
@@ -506,6 +517,7 @@ export interface FileRouteTypes {
     | '/api/v1/credentials/$credentialId/shares'
     | '/api/v1/credentials/$credentialId/totp'
     | '/api/v1/credentials/$credentialId/versions'
+    | '/api/v1/members/$userId/exposure'
     | '/api/v1/members/$userId/offboard'
     | '/api/v1/members/$userId/reset-link'
     | '/api/v1/projects/$projectId/access'
@@ -552,6 +564,7 @@ export interface FileRouteTypes {
     | '/api/v1/credentials/$credentialId/shares'
     | '/api/v1/credentials/$credentialId/totp'
     | '/api/v1/credentials/$credentialId/versions'
+    | '/api/v1/members/$userId/exposure'
     | '/api/v1/members/$userId/offboard'
     | '/api/v1/members/$userId/reset-link'
     | '/api/v1/projects/$projectId/access'
@@ -592,6 +605,7 @@ export interface RootRouteChildren {
   ApiV1CredentialsCredentialIdSharesRoute: typeof ApiV1CredentialsCredentialIdSharesRoute
   ApiV1CredentialsCredentialIdTotpRoute: typeof ApiV1CredentialsCredentialIdTotpRoute
   ApiV1CredentialsCredentialIdVersionsRoute: typeof ApiV1CredentialsCredentialIdVersionsRoute
+  ApiV1MembersUserIdExposureRoute: typeof ApiV1MembersUserIdExposureRoute
   ApiV1MembersUserIdOffboardRoute: typeof ApiV1MembersUserIdOffboardRoute
   ApiV1MembersUserIdResetLinkRoute: typeof ApiV1MembersUserIdResetLinkRoute
   ApiV1ProjectsProjectIdAccessRoute: typeof ApiV1ProjectsProjectIdAccessRoute
@@ -846,6 +860,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1MembersUserIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/members/$userId/exposure': {
+      id: '/api/v1/members/$userId/exposure'
+      path: '/api/v1/members/$userId/exposure'
+      fullPath: '/api/v1/members/$userId/exposure'
+      preLoaderRoute: typeof ApiV1MembersUserIdExposureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/members/$userId/offboard': {
       id: '/api/v1/members/$userId/offboard'
       path: '/api/v1/members/$userId/offboard'
@@ -970,6 +991,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1CredentialsCredentialIdTotpRoute: ApiV1CredentialsCredentialIdTotpRoute,
   ApiV1CredentialsCredentialIdVersionsRoute:
     ApiV1CredentialsCredentialIdVersionsRoute,
+  ApiV1MembersUserIdExposureRoute: ApiV1MembersUserIdExposureRoute,
   ApiV1MembersUserIdOffboardRoute: ApiV1MembersUserIdOffboardRoute,
   ApiV1MembersUserIdResetLinkRoute: ApiV1MembersUserIdResetLinkRoute,
   ApiV1ProjectsProjectIdAccessRoute: ApiV1ProjectsProjectIdAccessRoute,
