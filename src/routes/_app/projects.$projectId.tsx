@@ -1,4 +1,9 @@
-import { IconMoodEmpty, IconMoodSilence, IconPlus } from "@tabler/icons-react";
+import {
+  IconChevronDown,
+  IconMoodEmpty,
+  IconMoodSilence,
+  IconPlus,
+} from "@tabler/icons-react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -17,8 +22,17 @@ import { ActivityFeed } from "@/components/projects/activity-feed";
 import { HandoverDialog } from "@/components/projects/handover-dialog";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { RequestDialog } from "@/components/projects/request-dialog";
+import { SshConfigDialog } from "@/components/projects/ssh-config-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyContent,
@@ -40,6 +54,7 @@ import { TYPE_META } from "@/lib/credential-labels";
 import { notifyError, notifySuccess } from "@/lib/errors";
 import { atLeast } from "@/lib/permissions";
 import { hasRole } from "@/lib/roles";
+import { hasSshTargets } from "@/lib/ssh-config";
 import {
   archiveProjectFn,
   auditLogFn,
@@ -58,8 +73,10 @@ const ProjectHeader = ({
   onHandover,
   onImport,
   onRequest,
+  onSshConfig,
   onToggleArchive,
   project,
+  sshAvailable,
 }: {
   canAdd: boolean;
   isManager: boolean;
@@ -68,36 +85,57 @@ const ProjectHeader = ({
   onHandover: () => void;
   onImport: () => void;
   onRequest: () => void;
+  onSshConfig: () => void;
   onToggleArchive: () => void;
   project: Pick<Project, "archivedAt" | "clientName" | "description" | "name">;
+  /** The project has servers or SSH keys. */
+  sshAvailable: boolean;
 }) => (
   <PageHeader
     actions={
-      isManager || canAdd ? (
+      isManager || canAdd || sshAvailable ? (
         <>
-          {isManager ? (
-            <>
-              <Button onClick={onEdit} variant="outline">
-                Edit
-              </Button>
-              <Button onClick={onHandover} variant="outline">
-                Hand over
-              </Button>
-              <Button onClick={onToggleArchive} variant="outline">
-                {project.archivedAt ? "Restore" : "Archive"}
-              </Button>
-            </>
-          ) : null}
-          {canAdd ? (
-            <>
-              <Button onClick={onImport} variant="outline">
-                Import
-              </Button>
-              <Button onClick={onRequest} variant="outline">
-                Request from client
-              </Button>
-            </>
-          ) : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
+              More
+              <IconChevronDown data-icon="inline-end" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-60">
+              {canAdd ? (
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={onRequest}>
+                    Request a secret from the client
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onImport}>
+                    Import CSV
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              ) : null}
+              {sshAvailable ? (
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={onSshConfig}>
+                    SSH config
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              ) : null}
+              {isManager ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem onClick={onEdit}>
+                      Edit project
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={onHandover}>
+                      Hand over to client
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={onToggleArchive}>
+                      {project.archivedAt ? "Restore" : "Archive"}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canAdd ? (
             <Button onClick={() => onAdd()}>
               <IconPlus data-icon="inline-start" />
@@ -121,6 +159,44 @@ const ProjectHeader = ({
   />
 );
 
+type Tool = "handover" | "request" | "ssh";
+
+/** The project-wide dialogs, each mounted only while open so it starts fresh. */
+const ToolDialog = ({
+  credentials,
+  onClose,
+  onDone,
+  project,
+  tool,
+}: {
+  credentials: CredentialMeta[];
+  onClose: () => void;
+  onDone: () => void;
+  project: Project;
+  tool: Tool | null;
+}) => {
+  const onOpenChange = (open: boolean) => !open && onClose();
+  if (tool === "ssh") {
+    return (
+      <SshConfigDialog credentials={credentials} onOpenChange={onOpenChange} />
+    );
+  }
+  if (tool === "handover") {
+    return (
+      <HandoverDialog
+        credentials={credentials}
+        onDone={onDone}
+        onOpenChange={onOpenChange}
+        project={project}
+      />
+    );
+  }
+  if (tool === "request") {
+    return <RequestDialog onOpenChange={onOpenChange} projectId={project.id} />;
+  }
+  return null;
+};
+
 const TABS = ["credentials", "access", "activity"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -135,8 +211,7 @@ const ProjectPage = () => {
   const update = useServerFn(updateProjectFn);
   const [importing, setImporting] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const [requesting, setRequesting] = useState(false);
-  const [handingOver, setHandingOver] = useState(false);
+  const [tool, setTool] = useState<Tool | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CredentialMeta | undefined>();
@@ -178,11 +253,13 @@ const ProjectPage = () => {
         isManager={isManager}
         onAdd={() => openForm()}
         onEdit={() => setRenaming(true)}
-        onHandover={() => setHandingOver(true)}
+        onHandover={() => setTool("handover")}
         onImport={() => setImporting(true)}
-        onRequest={() => setRequesting(true)}
+        onRequest={() => setTool("request")}
+        onSshConfig={() => setTool("ssh")}
         onToggleArchive={toggleArchive}
         project={project}
+        sshAvailable={hasSshTargets(credentials)}
       />
 
       <Tabs
@@ -322,17 +399,13 @@ const ProjectPage = () => {
           projectId={project.id}
         />
       ) : null}
-      {handingOver ? (
-        <HandoverDialog
-          credentials={credentials}
-          onDone={refresh}
-          onOpenChange={setHandingOver}
-          project={project}
-        />
-      ) : null}
-      {requesting ? (
-        <RequestDialog onOpenChange={setRequesting} projectId={project.id} />
-      ) : null}
+      <ToolDialog
+        credentials={credentials}
+        onClose={() => setTool(null)}
+        onDone={refresh}
+        project={project}
+        tool={tool}
+      />
       {/* Mounted only while open, so it starts from the saved values. */}
       {renaming ? (
         <ProjectDialog

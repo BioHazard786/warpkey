@@ -14,6 +14,7 @@ Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, and runs entirely o
 - **⌘K command palette** to jump to any project or credential you can access.
 - **Workspace settings** (name, whether members may create projects) and light/dark/system theme.
 - **Envelope encryption** (AES-256-GCM, per-credential data key, key-encryption key from a Worker secret). Secrets are never returned by list endpoints, only by an explicit, **audited** reveal.
+- **SSH tooling**: generate an Ed25519 deploy key in the browser (OpenSSH format, public key kept alongside), and copy a ready `~/.ssh/config` block for every server in a project.
 - Credential types: login, API key, database, server, SSH, environment, note. Attach small files (SSH keys, `.pem`, service-account JSON), up to 64KB each.
 - Built-in **authenticator codes** (TOTP). The secret stays on the server; the browser only ever sees the current 6-digit code.
 - **Version history** with restore, password generator, clipboard auto-clear (30s).

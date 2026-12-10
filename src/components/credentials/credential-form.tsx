@@ -68,6 +68,7 @@ import {
   updateCredentialFn,
 } from "@/server/functions/vault";
 
+import { SshKeygenButton } from "./ssh-keygen-button";
 import type { CredentialMeta } from "./types";
 
 type Attachments = NonNullable<SecretPayload["attachments"]>;
@@ -98,6 +99,20 @@ const submitLabel = (credential: unknown, client: unknown) => {
   }
   return credential ? "Save changes" : "Create credential";
 };
+
+const PUBLIC_KEY_LABEL = "Public key";
+
+/** A newly generated key replaces any public key saved before it. */
+const withPublicKey = (
+  fields: SecretPayload["fields"],
+  publicKey: string | null
+) =>
+  publicKey
+    ? [
+        ...(fields ?? []).filter((f) => f.label !== PUBLIC_KEY_LABEL),
+        { label: PUBLIC_KEY_LABEL, value: publicKey },
+      ]
+    : fields;
 
 const toDateInput = (d: Date | string | null | undefined) =>
   d ? new Date(d).toISOString().slice(0, 10) : "";
@@ -212,6 +227,8 @@ export const CredentialForm = ({
 }: FormProps) => {
   const create = useServerFn(createCredentialFn);
   const update = useServerFn(updateCredentialFn);
+  // Set when a key is generated here; saved as the "Public key" field.
+  const [publicKey, setPublicKey] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<Attachments>(
     initialSecret.attachments ?? []
   );
@@ -226,7 +243,7 @@ export const CredentialForm = ({
           attachments: attachments.length > 0 ? attachments : undefined,
           env: v.env || undefined,
           // The form can't edit custom fields, but saving must not drop them.
-          fields: initialSecret.fields,
+          fields: withPublicKey(initialSecret.fields, publicKey),
           notes: v.notes || undefined,
           password: v.password || undefined,
           privateKey: v.privateKey || undefined,
@@ -383,11 +400,25 @@ export const CredentialForm = ({
                 {meta.secrets.includes("privateKey") ? (
                   <form.Field name="privateKey">
                     {(field) => (
-                      <TextAreaField
-                        className="min-h-28"
-                        field={field}
-                        label={SECRET_LABELS.privateKey}
-                      />
+                      <>
+                        <TextAreaField
+                          className="min-h-28"
+                          field={field}
+                          label={SECRET_LABELS.privateKey}
+                        />
+                        <form.Subscribe selector={(st) => st.values.title}>
+                          {(title) => (
+                            <SshKeygenButton
+                              comment={title.trim().replaceAll(/\s+/gu, "-")}
+                              onKey={(pair) => {
+                                field.handleChange(pair.privateKey);
+                                setPublicKey(pair.publicKey);
+                              }}
+                              publicKey={publicKey}
+                            />
+                          )}
+                        </form.Subscribe>
+                      </>
                     )}
                   </form.Field>
                 ) : null}

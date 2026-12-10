@@ -52,13 +52,13 @@ export const TYPE_META: Record<CredentialType, TypeMeta> = {
     label: "Server",
     plain: ["url", "username"],
     secrets: ["password", "privateKey"],
-    urlLabel: "Host",
+    urlLabel: "Host (e.g. host:22)",
   },
   ssh: {
     label: "SSH key",
     plain: ["url", "username"],
     secrets: ["privateKey"],
-    urlLabel: "Host",
+    urlLabel: "Host (e.g. host:22)",
   },
   vpn: {
     label: "VPN",
