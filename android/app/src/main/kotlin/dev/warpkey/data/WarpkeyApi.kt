@@ -4,12 +4,14 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -21,7 +23,7 @@ import okhttp3.Response
 class ApiException(val status: Int, val code: String, message: String) : Exception(message)
 
 private const val NOT_WARPKEY = "That server didn't answer like Warpkey. Check the address."
-private const val NO_TWO_FACTOR = "This account asks for a two-factor code, which the app can't enter yet. Use the web app for now."
+private const val CLIENT_ID = "warpkey-android"
 private const val PEEK_BYTES = 64 * 1024L
 private val JSON_TYPE = "application/json".toMediaType()
 private val EMPTY = ByteArray(0).toRequestBody()
@@ -37,7 +39,16 @@ class WarpkeyApi(
 
   @Serializable private data class Challenge(val twoFactorRedirect: Boolean = false)
 
-  @Serializable private data class ErrorBody(val code: String? = null, val message: String? = null)
+  // The device endpoints answer in OAuth's shape: `error` and `error_description`.
+  @Serializable
+  private data class ErrorBody(
+    val code: String? = null,
+    val message: String? = null,
+    val error: String? = null,
+    @SerialName("error_description") val description: String? = null,
+  )
+
+  @Serializable private class AccessToken(@SerialName("access_token") val accessToken: String)
 
   val origin = server.origin
   private val json = Json { ignoreUnknownKeys = true }
@@ -52,15 +63,75 @@ class WarpkeyApi(
 
   suspend fun config(): ServerConfig = send(request("api/v1/config").build()) { json.decodeFromString(it.body.string()) }
 
-  /** Returns the session token. The caller decides how to keep it. */
-  suspend fun signIn(email: String, password: String): String {
+  // The sign-in calls return the session token; the caller decides how to keep it.
+
+  suspend fun signIn(email: String, password: String): PasswordSignIn {
     val body = json.encodeToString(Credentials.serializer(), Credentials(email, password))
     return send(post("api/auth/sign-in/email", body).build()) {
       // Checked before the header: a token handed out ahead of the second factor is already dead.
       val challenge = runCatching { json.decodeFromString(Challenge.serializer(), it.peekBody(PEEK_BYTES).string()) }.getOrNull()
-      if (challenge?.twoFactorRedirect == true) throw ApiException(it.code, "TWO_FACTOR_REQUIRED", NO_TWO_FACTOR)
-      it.header("set-auth-token") ?: throw ApiException(it.code, "BAD_RESPONSE", NOT_WARPKEY)
+      if (challenge?.twoFactorRedirect == true) PasswordSignIn.NeedsCode(it.cookies()) else PasswordSignIn.Done(it.token())
     }
+  }
+
+  /** The second step: [cookie] ties the code to the password that was just accepted. */
+  suspend fun verifySecondFactor(cookie: String, code: String, backup: Boolean): String {
+    val path = "api/auth/two-factor/verify-" + if (backup) "backup-code" else "totp"
+    val body = buildJsonObject { put("code", code) }.toString()
+    return send(post(path, body).header("Cookie", cookie).build()) { it.token() }
+  }
+
+  suspend fun passkeyChallenge(): Ceremony =
+    send(request("api/auth/passkey/generate-authenticate-options").build()) { Ceremony(it.body.string(), it.cookies()) }
+
+  /** [credential] is what the phone's authenticator answered the challenge with. */
+  suspend fun signInWithPasskey(credential: String, cookie: String): String {
+    val body = buildJsonObject { put("response", json.parseToJsonElement(credential)) }.toString()
+    return send(post("api/auth/passkey/verify-authentication", body).header("Cookie", cookie).build()) { it.token() }
+  }
+
+  suspend fun signInWithGoogle(idToken: String, nonce: String): String {
+    val body = buildJsonObject {
+      put("provider", "google")
+      putJsonObject("idToken") {
+        put("token", idToken)
+        put("nonce", nonce)
+      }
+    }
+    return send(post("api/auth/sign-in/social", body.toString()).build()) { it.token() }
+  }
+
+  suspend fun deviceCode(): DeviceCode {
+    val body = buildJsonObject { put("client_id", CLIENT_ID) }.toString()
+    return send(post("api/auth/device/code", body).build()) { decode(it) }
+  }
+
+  /** Fails with `authorization_pending` until someone approves the code. */
+  suspend fun deviceToken(deviceCode: String): String {
+    val body = buildJsonObject {
+      put("client_id", CLIENT_ID)
+      put("device_code", deviceCode)
+      put("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
+    }
+    return send(post("api/auth/device/token", body.toString()).build()) { decode<AccessToken>(it).accessToken }
+  }
+
+  suspend fun passkeys(): List<Passkey> = get("api/auth/passkey/list-user-passkeys")
+
+  /** The server only allows this within minutes of signing in. */
+  suspend fun passkeyRegistration(): Ceremony =
+    authed(request("api/auth/passkey/generate-register-options")) { Ceremony(it.body.string(), it.cookies()) }
+
+  suspend fun addPasskey(credential: String, cookie: String, name: String) {
+    val body = buildJsonObject {
+      put("response", json.parseToJsonElement(credential))
+      put("name", name)
+    }
+    authed(post("api/auth/passkey/verify-registration", body.toString()).header("Cookie", cookie)) {}
+  }
+
+  suspend fun deletePasskey(id: String) {
+    authed(post("api/auth/passkey/delete-passkey", buildJsonObject { put("id", id) }.toString())) {}
   }
 
   suspend fun signOut(sessionToken: String) {
@@ -113,6 +184,30 @@ class WarpkeyApi(
 
   suspend fun revokeSession(id: String) = authed(call("api/v1/sessions/$id", "DELETE")) {}
 
+  /** Admins only, like [audit] and [invite]. */
+  suspend fun team(): Team = get("api/v1/members")
+
+  /** Newest first, a page at a time; [before] is the last id of the previous page. */
+  suspend fun audit(before: Long? = null): List<AuditEntry> {
+    val url = server.newBuilder().addPathSegments("api/v1/audit")
+    if (before != null) url.addQueryParameter("before", before.toString())
+    return authed(request("api/v1/audit").url(url.build())) { decode(it) }
+  }
+
+  suspend fun invite(email: String, role: String): InviteLink =
+    ask(
+      "api/v1/invites",
+      buildJsonObject {
+        put("email", email)
+        put("role", role)
+      },
+    )
+
+  private fun Response.token() = header("set-auth-token") ?: throw ApiException(code, "BAD_RESPONSE", NOT_WARPKEY)
+
+  /** The cookies a challenge set, to hand back with its answer. Cleared ones are dropped. */
+  private fun Response.cookies() = headers("set-cookie").map { it.substringBefore(';') }.filterNot { it.endsWith("=") }.joinToString("; ")
+
   private fun request(path: String) =
     Request.Builder()
       .url(server.newBuilder().addPathSegments(path).build())
@@ -162,8 +257,8 @@ class WarpkeyApi(
     val error = runCatching { json.decodeFromString(ErrorBody.serializer(), response.body.string()) }.getOrNull()
     return ApiException(
       response.code,
-      error?.code ?: "HTTP_${response.code}",
-      error?.message ?: "The server answered with an error (${response.code}).",
+      error?.code ?: error?.error ?: "HTTP_${response.code}",
+      error?.message ?: error?.description ?: "The server answered with an error (${response.code}).",
     )
   }
 }

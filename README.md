@@ -55,6 +55,10 @@ Then open your deployment and finish **/setup** straight away: the first account
 
 Set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` and/or `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` as secrets. The OAuth callback URL is `https://<your-domain>/api/auth/callback/github` (or `/google`). OAuth does **not** open sign-up: a person still needs a valid invite for that email.
 
+### Optional: Android app
+
+The app in [android/](android/README.md) needs no configuration for password sign-in or "Approve from web". For passkeys, set `ANDROID_APP_CERT_SHA256` to the SHA-256 fingerprint of the certificate that signs your APK (`keytool -list -v -keystore <file>`); the server then publishes `/.well-known/assetlinks.json`. For Google sign-in, also create an Android OAuth client (package `com.biohazard786.warpkey`, the certificate's SHA-1) in the same Google Cloud project.
+
 ## Local development
 
 ```bash

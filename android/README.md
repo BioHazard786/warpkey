@@ -13,6 +13,19 @@ Needs the Android SDK (set `sdk.dir` in `local.properties` or `ANDROID_HOME`). G
 
 The app asks for your server's address on first launch. The phone must have a screen lock.
 
+## Release builds
+
+To sign them, add to `local.properties` (untracked, like the keystore itself):
+
+```properties
+storeFile=../keystore.jks   # relative to app/
+storePassword=…
+keyAlias=…
+keyPassword=…
+```
+
+Then `./gradlew :app:installRelease`. Android won't install it over a debug build; uninstall that first.
+
 ## Against a local server
 
 Debug builds may use plain HTTP to this machine. Forward the port so the app's address matches the server's `BETTER_AUTH_URL`:
@@ -29,6 +42,13 @@ Windows are marked secure (no screenshots or screen recording). To take screensh
 ```bash
 ./gradlew :app:installDebug -PallowScreenshots
 ```
+
+## Signing in
+
+- **Password**, with the authenticator or backup code step for two-factor accounts.
+- **Approve from web** works with any server: the app shows a code, and a signed-in browser accepts it at `/device`. It's the way in for GitHub accounts.
+- **Passkeys** need HTTPS, and `ANDROID_APP_CERT_SHA256` set on the server to the SHA-256 of the certificate that signed the APK.
+- **Google** needs HTTPS, and an _Android_ OAuth client (package `com.biohazard786.warpkey`, the APK's SHA-1) in the same Google Cloud project as the server's `GOOGLE_CLIENT_ID`.
 
 ## Security notes
 

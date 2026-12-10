@@ -9,3 +9,9 @@ GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Google on Android also needs an *Android* OAuth client in the same Google Cloud project
+# (package com.biohazard786.warpkey and your APK's SHA-1). No extra variable: the app uses GOOGLE_CLIENT_ID.
+
+# Optional, for passkeys in the Android app: the SHA-256 fingerprints of the certificates that
+# sign your APKs, as `keytool -list -v` prints them, comma-separated.
+ANDROID_APP_CERT_SHA256=

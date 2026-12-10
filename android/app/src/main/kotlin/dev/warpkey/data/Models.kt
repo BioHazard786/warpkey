@@ -1,9 +1,29 @@
 package dev.warpkey.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ServerConfig(val app: String, val googleClientId: String? = null, val needsSetup: Boolean)
+data class ServerConfig(
+  val app: String,
+  val needsSetup: Boolean,
+  val googleClientId: String? = null,
+  // Absent on servers too old to offer them.
+  val deviceAuth: Boolean = false,
+  val passkeys: Boolean = false,
+  val github: Boolean = false,
+)
+
+/** A pending "Approve from web" request. [deviceCode] is the secret half: it becomes the session. */
+@Serializable
+class DeviceCode(
+  @SerialName("device_code") val deviceCode: String,
+  @SerialName("user_code") val userCode: String,
+  @SerialName("expires_in") val expiresIn: Int,
+  val interval: Int,
+)
+
+@Serializable data class Passkey(val id: String, val name: String? = null, val createdAt: String? = null)
 
 @Serializable
 data class Me(val email: String, val id: String, val image: String? = null, val name: String, val role: String)
@@ -90,3 +110,33 @@ data class SearchCredential(
 )
 
 @Serializable data class SearchIndex(val credentials: List<SearchCredential>, val projects: List<SearchProject>)
+
+@Serializable
+data class Member(
+  val id: String,
+  val name: String,
+  val email: String,
+  val role: String,
+  val createdAt: String,
+  val banned: Boolean = false,
+  /** How they sign in: "password", "passkey", "google", "github", "two-factor". */
+  val methods: List<String> = emptyList(),
+)
+
+/** An invite or reset link that hasn't been used yet. */
+@Serializable data class PendingLink(val id: String, val email: String, val type: String, val expiresAt: String, val role: String? = null)
+
+@Serializable data class Team(val members: List<Member>, val links: List<PendingLink>)
+
+@Serializable
+data class AuditEntry(
+  val id: Long,
+  val action: String,
+  val createdAt: String,
+  val actorName: String? = null,
+  val actorId: String? = null,
+  val ip: String? = null,
+)
+
+/** [url] carries the invite's secret: show it once and let the admin send it. */
+@Serializable class InviteLink(val url: String, val expiresAt: String)

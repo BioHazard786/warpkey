@@ -1,11 +1,12 @@
 import { and, eq, isNotNull, lt, lte } from "drizzle-orm";
 
+import { deviceCode } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
 import { authLink, credential, shareLink } from "@/db/schema";
 
 /**
  * Daily housekeeping, run from the Worker's cron trigger:
- * - drop invite/reset links that have expired
+ * - drop invite/reset links, share links and sign-in codes that have expired
  * - flag credentials whose rotate-by date has passed
  */
 export const runMaintenance = async (db: Db, now = new Date()) => {
@@ -18,6 +19,9 @@ export const runMaintenance = async (db: Db, now = new Date()) => {
     .delete(shareLink)
     .where(lt(shareLink.expiresAt, now))
     .returning({ id: shareLink.id });
+
+  // Codes are only removed when redeemed, and abandoned ones never are.
+  await db.delete(deviceCode).where(lt(deviceCode.expiresAt, now));
 
   const flagged = await db
     .update(credential)

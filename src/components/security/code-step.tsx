@@ -15,7 +15,7 @@ import { notifyError } from "@/lib/errors";
 const FORM = "two-factor-code";
 
 /** The second sign-in step for accounts with two-factor on. */
-export const CodeStep = () => {
+export const CodeStep = ({ next }: { next: string }) => {
   const router = useRouter();
   const [backup, setBackup] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ export const CodeStep = () => {
       notifyError(error);
       return;
     }
-    await router.navigate({ to: "/" });
+    await router.navigate({ href: next });
   };
 
   return (

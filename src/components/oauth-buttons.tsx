@@ -21,9 +21,16 @@ interface Props {
   beforeSignIn?: () => Promise<unknown>;
   /** The method this browser signed in with last time; it floats to the top with a badge. */
   lastMethod?: LastMethod | null;
+  /** Where an existing user lands afterwards. */
+  next?: string;
 }
 
-export const OAuthButtons = ({ beforeSignIn, config, lastMethod }: Props) => {
+export const OAuthButtons = ({
+  beforeSignIn,
+  config,
+  lastMethod,
+  next = "/",
+}: Props) => {
   const enabled = PROVIDERS.filter(({ id }) => config[id]).toSorted(
     (a, b) => Number(b.id === lastMethod) - Number(a.id === lastMethod)
   );
@@ -34,7 +41,7 @@ export const OAuthButtons = ({ beforeSignIn, config, lastMethod }: Props) => {
     try {
       await beforeSignIn?.();
       await authClient.signIn.social({
-        callbackURL: "/",
+        callbackURL: next,
         newUserCallbackURL: "/welcome",
         provider,
       });

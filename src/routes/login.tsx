@@ -19,6 +19,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
+import { afterSignIn, userCodeFrom } from "@/lib/device-link";
 import { notifyError } from "@/lib/errors";
 import { SIGNUP_DENIED } from "@/lib/signup-request";
 import { getCurrentUser, getPublicConfig } from "@/server/functions/session";
@@ -51,8 +52,9 @@ const SignInProblem = ({ error }: { error: string }) => {
 
 const LoginPage = () => {
   const { config } = Route.useLoaderData();
-  const { error: problem, step } = Route.useSearch();
+  const { device, error: problem, step } = Route.useSearch();
   const router = useRouter();
+  const next = afterSignIn(device);
   const form = useForm({
     defaultValues: { email: "", password: "" },
     onSubmit: async ({ value }) => {
@@ -62,10 +64,13 @@ const LoginPage = () => {
         return;
       }
       if (data && "twoFactorRedirect" in data) {
-        await router.navigate({ search: { step: "2fa" }, to: "/login" });
+        await router.navigate({
+          search: { device, step: "2fa" },
+          to: "/login",
+        });
         return;
       }
-      await router.navigate({ to: "/" });
+      await router.navigate({ href: next });
     },
   });
 
@@ -73,7 +78,7 @@ const LoginPage = () => {
     return <SignInProblem error={problem} />;
   }
   if (step) {
-    return <CodeStep />;
+    return <CodeStep next={next} />;
   }
 
   return (
@@ -123,8 +128,12 @@ const LoginPage = () => {
             </form.Subscribe>
           </FieldGroup>
         </form>
-        <PasskeySignIn lastUsed={config.lastMethod === "passkey"} />
-        <OAuthButtons config={config} lastMethod={config.lastMethod} />
+        <PasskeySignIn lastUsed={config.lastMethod === "passkey"} next={next} />
+        <OAuthButtons
+          config={config}
+          lastMethod={config.lastMethod}
+          next={next}
+        />
       </div>
     </AuthShell>
   );
@@ -134,7 +143,8 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
   validateSearch: (
     search: Record<string, unknown>
-  ): { error?: string; step?: "2fa" } => ({
+  ): { device?: string; error?: string; step?: "2fa" } => ({
+    device: userCodeFrom(search.device),
     error: typeof search.error === "string" ? search.error : undefined,
     step: search.step === "2fa" ? "2fa" : undefined,
   }),

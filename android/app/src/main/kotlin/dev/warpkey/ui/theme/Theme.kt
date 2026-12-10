@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import dev.warpkey.data.ThemeMode
 
-// The web app's blue, for Android 11, which has no wallpaper colors.
+// The web app's blue: for Android 11, which has no wallpaper colors, and when dynamic color is off.
 private val BrandLight by lazy {
   expressiveLightColorScheme()
     .copy(
@@ -55,7 +55,7 @@ private fun ColorScheme.black() =
   )
 
 @Composable
-fun WarpkeyTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
+fun WarpkeyTheme(mode: ThemeMode = ThemeMode.System, dynamicColor: Boolean = true, content: @Composable () -> Unit) {
   val dark =
     when (mode) {
       ThemeMode.System -> isSystemInDarkTheme()
@@ -66,7 +66,7 @@ fun WarpkeyTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> 
   val context = LocalContext.current
   val base =
     when {
-      Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+      dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
       dark -> BrandDark
       else -> BrandLight

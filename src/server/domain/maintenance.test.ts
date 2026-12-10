@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { deviceCode } from "@/db/auth-schema";
 import { authLink, credential } from "@/db/schema";
 import type { KeyRing } from "@/server/crypto";
 import { createTestDb } from "@/test/db";
@@ -10,6 +11,15 @@ import { makeKeyRing } from "@/test/keyring";
 
 import { createCredential } from "./credentials";
 import { runMaintenance } from "./maintenance";
+
+/** A sign-in code row that expires at the given time. */
+const signInCode = (id: string, expiresAt: Date) => ({
+  deviceCode: id,
+  expiresAt,
+  id,
+  status: "pending",
+  userCode: id,
+});
 
 describe(runMaintenance, () => {
   let t: TestDb;
@@ -34,6 +44,18 @@ describe(runMaintenance, () => {
     expect(result.linksPurged).toBe(1);
     const remaining = await t.db.select().from(authLink);
     expect(remaining.map((l) => l.email)).toStrictEqual(["live@x.com"]);
+  });
+
+  it("drops abandoned sign-in codes once they expire", async () => {
+    await t.db
+      .insert(deviceCode)
+      .values([
+        signInCode("old", new Date(Date.now() - 1000)),
+        signInCode("live", new Date(Date.now() + 60_000)),
+      ]);
+    await runMaintenance(t.db);
+    const rows = await t.db.select().from(deviceCode);
+    expect(rows.map((r) => r.id)).toStrictEqual(["live"]);
   });
 
   it("flags credentials whose rotate-by date has passed, once", async () => {

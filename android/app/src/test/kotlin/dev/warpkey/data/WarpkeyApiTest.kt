@@ -36,7 +36,7 @@ class WarpkeyApiTest {
 
   @Test fun signInReturnsTheHeaderTokenAndSendsItsOrigin() = runTest {
     reply(200, """{"token":"raw"}""", mapOf("set-auth-token" to "signed.token"))
-    assertEquals("signed.token", api.signIn("a@x.com", "pass \"quoted\""))
+    assertEquals("signed.token", (api.signIn("a@x.com", "pass \"quoted\"") as PasswordSignIn.Done).token)
     val request = server.takeRequest()
     assertEquals("/api/auth/sign-in/email", request.url.encodedPath)
     assertEquals(api.origin, request.headers["Origin"])
@@ -90,11 +90,6 @@ class WarpkeyApiTest {
     assertEquals("NETWORK", failure { api.config() }.code)
   }
 
-  @Test fun aTwoFactorAccountIsExplainedAndItsEarlyTokenIgnored() {
-    reply(200, """{"twoFactorRedirect":true}""", mapOf("set-auth-token" to "dead.token"))
-    assertEquals("TWO_FACTOR_REQUIRED", failure { api.signIn("a@x.com", "pass") }.code)
-  }
-
   @Test fun revealingIsAPostThatReadsTheSecret() = runTest {
     token = "t1"
     reply(200, """{"password":"hunter2","fields":[{"label":"PIN","value":"1234"}]}""")
@@ -126,5 +121,14 @@ class WarpkeyApiTest {
     assertEquals("/api/v1/credentials/c1", patch.url.encodedPath)
     assertEquals("""{"patch":{"title":"x","type":"login","url":"","username":"","tags":[]}}""", patch.body?.utf8())
     assertEquals("DELETE", server.takeRequest().method)
+  }
+
+  @Test fun auditPagesWithBeforeAndReadsEntries() = runTest {
+    token = "t1"
+    reply(200, """[{"action":"credential.reveal","actorId":"u1","actorName":"A","createdAt":"2026-12-04T17:53:52.000Z","id":21,"ip":null,"meta":null}]""")
+    assertEquals(listOf(AuditEntry(21, "credential.reveal", "2026-12-04T17:53:52.000Z", "A", "u1")), api.audit(before = 22))
+    val request = server.takeRequest()
+    assertEquals("/api/v1/audit", request.url.encodedPath)
+    assertEquals("22", request.url.queryParameter("before"))
   }
 }

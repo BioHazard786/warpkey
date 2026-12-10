@@ -4,16 +4,16 @@ import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -21,19 +21,8 @@ import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import dev.warpkey.data.atLeast
-import dev.warpkey.data.Version
-import dev.warpkey.data.CredentialDetail
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.HorizontalFloatingToolbar
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,21 +32,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.warpkey.R
 import dev.warpkey.data.Credential
+import dev.warpkey.data.CredentialDetail
 import dev.warpkey.data.CredentialType
 import dev.warpkey.data.Loader
 import dev.warpkey.data.SecretSession
+import dev.warpkey.data.Version
+import dev.warpkey.data.atLeast
 import dev.warpkey.data.credentialType
-import dev.warpkey.ui.CardRow
 import dev.warpkey.ui.ErrorText
+import dev.warpkey.ui.errorRowColors
+import dev.warpkey.ui.Glyph
+import dev.warpkey.ui.IconAction
+import dev.warpkey.ui.IconBadge
+import dev.warpkey.ui.ListRow
 import dev.warpkey.ui.Page
-import dev.warpkey.ui.SectionTitle
+import dev.warpkey.ui.group
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -67,13 +64,22 @@ import kotlinx.coroutines.delay
 private const val TOTP_PERIOD_MILLIS = 30_000f
 private const val MASK = "••••••••••"
 
-fun formatDate(iso: String): String =
-  DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(Instant.parse(iso))
+private val DATE = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
+private val DATE_TIME = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 
-fun formatDateTime(iso: String): String =
-  DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-    .withZone(ZoneId.systemDefault())
-    .format(Instant.parse(iso))
+fun formatDate(iso: String): String = DATE.format(Instant.parse(iso))
+
+fun formatDateTime(iso: String): String = DATE_TIME.format(Instant.parse(iso))
+
+/** One labelled value on the page. Not a data class: [value] may be a secret. */
+private class Field(
+  val label: String,
+  val value: String,
+  @DrawableRes val icon: Int,
+  val masked: Boolean = false,
+  val code: Boolean = false,
+  val copyable: Boolean = true,
+)
 
 @Composable
 fun CredentialScreen(
@@ -103,6 +109,7 @@ fun CredentialScreen(
         "Delete",
         onConfirm = vm::delete,
         onDismiss = { confirmDelete = false },
+        icon = R.drawable.ic_delete,
       )
     }
     share?.let {
@@ -123,6 +130,7 @@ fun CredentialScreen(
       "Restore",
       onConfirm = { loader.change { vm.restore(version.id) } },
       onDismiss = { restoring = null },
+      icon = R.drawable.ic_history,
     )
   }
 
@@ -130,9 +138,13 @@ fun CredentialScreen(
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.secrets.hide() }
   DisposableEffect(vm) { onDispose { vm.secrets.hide() } }
 
-  fun copy(label: String, value: String) {
+  val copy: (String, String) -> Unit = { label, value ->
     vm.copy(label, value)
     view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+  }
+  val toggle = {
+    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+    if (secrets.secret == null) vm.secrets.reveal() else vm.secrets.hide()
   }
 
   var attachment by rememberSaveable { mutableIntStateOf(0) }
@@ -148,14 +160,11 @@ fun CredentialScreen(
     onBack = onBack,
     floating = {
       if (current != null && type != null) {
-        HorizontalFloatingToolbar(expanded = true) {
+        HorizontalFloatingToolbar(expanded = true, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
           SecretActions(
             type,
             secrets,
-            onToggle = {
-              view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-              if (secrets.secret == null) vm.secrets.reveal() else vm.secrets.hide()
-            },
+            onToggle = toggle,
             onCopy = {
               vm.secrets.borrow { secret ->
                 val value = secret.primary
@@ -163,70 +172,115 @@ fun CredentialScreen(
               }
             },
           )
-          IconButton(onClick = vm::openShare) { Icon(Icons.Filled.Share, contentDescription = "Share link") }
+          IconAction(R.drawable.ic_share, "Share link", onClick = vm::openShare)
           if (atLeast(current.permission, "editor") && type != CredentialType.Other) {
-            IconButton(onClick = { onEdit(current) }) { Icon(Icons.Filled.Edit, contentDescription = "Edit") }
+            IconAction(R.drawable.ic_edit, "Edit") { onEdit(current) }
           }
           if (atLeast(current.permission, "manager")) {
-            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Delete") }
+            IconAction(R.drawable.ic_delete, "Delete") { confirmDelete = true }
           }
         }
       }
     },
   ) { (credential, versions) ->
     val kind = credentialType(credential.type)
-    if (credential.needsRotation) {
-      item { Text("Needs rotation", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge) }
-    }
-    credential.rotateBy?.let { item { Text("Rotate by ${formatDate(it)}") } }
-    credential.url?.let { item { ValueRow(kind.urlLabel, it, ::copy) } }
-    credential.username?.let { item { ValueRow("Username", it, ::copy) } }
-    if (credential.tags.isNotEmpty()) item { ValueRow("Tags", credential.tags.joinToString(", "), onCopy = null) }
-
-    secrets.error?.let { item { ErrorText(it) } }
-    secrets.secret?.let { secret ->
-      item { SectionTitle("Secrets") }
-      secret.password?.takeIf { it.isNotEmpty() }?.let { item { ValueRow("Password", it, ::copy, masked = true) } }
-      secrets.code?.let { item { CodeRow(it, ::copy) } }
-      secret.apiKey?.takeIf { it.isNotEmpty() }?.let { item { ValueRow("API key", it, ::copy, masked = true) } }
-      secret.privateKey?.takeIf { it.isNotEmpty() }?.let { item { ValueRow("Private key", it, ::copy, code = true) } }
-      secret.env?.takeIf { it.isNotEmpty() }?.let { item { ValueRow("Environment", it, ::copy, code = true) } }
-      itemsIndexed(secret.fields) { _, field -> ValueRow(field.label, field.value, ::copy, masked = true) }
-      secret.notes?.takeIf { it.isNotEmpty() }?.let { item { ValueRow("Notes", it, ::copy) } }
-      item { Text("Hidden again in a minute. This view was logged.", style = MaterialTheme.typography.bodySmall) }
+    if (credential.needsRotation || credential.rotateBy != null) {
+      // The server flags it daily; a date that has passed since is due already.
+      val due = credential.needsRotation || credential.rotateBy?.let { Instant.parse(it).isBefore(Instant.now()) } == true
+      item(key = "rotation") {
+        ListRow(
+          ListItemDefaults.segmentedShapes(0, 1),
+          if (due) "Needs rotation" else "Rotation scheduled",
+          credential.rotateBy?.let { "Rotate by ${formatDate(it)}" },
+          leading = { Glyph(if (due) R.drawable.ic_warning else R.drawable.ic_schedule) },
+          colors =
+            if (due) {
+              errorRowColors()
+            } else {
+              ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+            },
+        )
+      }
     }
 
-    if (credential.attachments.isNotEmpty()) item { SectionTitle("Attachments") }
-    itemsIndexed(credential.attachments) { index, file ->
-      CardRow(
+    val details =
+      listOfNotNull(
+        credential.url?.let { Field(kind.urlLabel, it, R.drawable.ic_language) },
+        credential.username?.let { Field("Username", it, R.drawable.ic_person) },
+        credential.tags.takeIf { it.isNotEmpty() }?.let { Field("Tags", it.joinToString(", "), R.drawable.ic_sell, copyable = false) },
+      )
+    group("Details", details) { field, shapes -> FieldRow(shapes, field, copy) }
+
+    secrets.error?.let { item(key = "secret-error") { ErrorText(it) } }
+    val secret = secrets.secret
+    if (secret == null) {
+      group("Secrets", listOf(Unit)) { _, shapes ->
+        ListRow(
+          shapes,
+          "Hidden",
+          "Tap to reveal. Each view is logged.",
+          onClick = { if (!secrets.busy) toggle() },
+          leading = { IconBadge(R.drawable.ic_lock) },
+          trailing = { if (secrets.busy) LoadingIndicator(Modifier.size(32.dp)) else Glyph(R.drawable.ic_visibility) },
+        )
+      }
+    } else {
+      val fields =
+        listOfNotNull(
+          secret.password?.takeIf { it.isNotEmpty() }?.let { Field("Password", it, R.drawable.ic_password, masked = true) },
+          secret.apiKey?.takeIf { it.isNotEmpty() }?.let { Field("API key", it, R.drawable.ic_api, masked = true) },
+          secret.privateKey?.takeIf { it.isNotEmpty() }?.let { Field("Private key", it, R.drawable.ic_key, code = true) },
+          secret.env?.takeIf { it.isNotEmpty() }?.let { Field("Environment", it, R.drawable.ic_data_object, code = true) },
+        ) +
+          secret.fields.map { Field(it.label, it.value, R.drawable.ic_key, masked = true) } +
+          listOfNotNull(secret.notes?.takeIf { it.isNotEmpty() }?.let { Field("Notes", it, R.drawable.ic_sticky_note_2) })
+      // The code sits with the secrets, second when there's a password (as in the web app).
+      val rows: List<Any> = secrets.code?.let { code -> fields.toMutableList<Any>().apply { add(minOf(1, size), code) } } ?: fields
+      group("Secrets", rows) { row, shapes ->
+        when (row) {
+          is SecretSession.Code -> CodeRow(shapes, row, copy)
+          is Field -> FieldRow(shapes, row, copy)
+        }
+      }
+      item(key = "secret-note") {
+        Text(
+          "Hidden again in a minute. This view was logged.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+        )
+      }
+    }
+
+    group("Attachments", credential.attachments.withIndex().toList()) { (index, file), shapes ->
+      ListRow(
+        shapes,
         file.name,
         "${(file.size + 1023) / 1024} KB",
+        leading = { Glyph(R.drawable.ic_attach_file) },
         trailing = {
-          IconButton(
-            onClick = {
-              attachment = index
-              createDocument.launch(file.name)
-            }
-          ) {
-            Icon(painterResource(R.drawable.ic_download), contentDescription = "Save ${file.name}")
+          IconAction(R.drawable.ic_download, "Save ${file.name}") {
+            attachment = index
+            createDocument.launch(file.name)
           }
         },
       )
     }
-    if (versions.isNotEmpty()) item { SectionTitle("Previous versions") }
-    items(versions, key = { it.id }) { version ->
-      CardRow(
+    group("Previous versions", versions, key = { it.id }) { version, shapes ->
+      ListRow(
+        shapes,
         formatDateTime(version.createdAt),
         "Replaced",
+        leading = { Glyph(R.drawable.ic_history) },
         trailing = { TextButton(onClick = { restoring = version }) { Text("Restore") } },
       )
     }
-    item {
+    item(key = "updated") {
       Text(
         "Updated ${formatDate(credential.updatedAt)}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(4.dp),
+        modifier = Modifier.padding(start = 16.dp, top = 24.dp),
       )
     }
   }
@@ -239,14 +293,14 @@ private fun SecretActions(type: CredentialType, state: SecretSession.State, onTo
   val primary = type.primary
   if (primary == null) {
     Button(onClick = onToggle, enabled = !state.busy) {
-      if (state.busy) LoadingIndicator() else Text(if (shown) "Hide" else "Reveal")
+      if (state.busy) LoadingIndicator(Modifier.size(24.dp)) else Text(if (shown) "Hide" else "Reveal")
     }
     return
   }
   SplitButtonLayout(
     leadingButton = {
       SplitButtonDefaults.LeadingButton(onClick = onCopy, modifier = Modifier.semantics { contentDescription = "Copy $primary" }) {
-        Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+        Glyph(R.drawable.ic_content_copy, modifier = Modifier.padding(end = 8.dp).size(SplitButtonDefaults.LeadingIconSize))
         Text("Copy")
       }
     },
@@ -255,9 +309,10 @@ private fun SecretActions(type: CredentialType, state: SecretSession.State, onTo
         if (state.busy) {
           LoadingIndicator(Modifier.size(SplitButtonDefaults.TrailingIconSize))
         } else {
-          Icon(
-            painterResource(if (shown) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-            contentDescription = if (shown) "Hide secrets" else "Reveal secrets",
+          Glyph(
+            if (shown) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+            if (shown) "Hide secrets" else "Reveal secrets",
+            Modifier.size(SplitButtonDefaults.TrailingIconSize),
           )
         }
       }
@@ -266,41 +321,33 @@ private fun SecretActions(type: CredentialType, state: SecretSession.State, onTo
 }
 
 @Composable
-private fun ValueRow(
-  label: String,
-  value: String,
-  onCopy: ((String, String) -> Unit)?,
-  masked: Boolean = false,
-  code: Boolean = false,
-) {
-  var shown by remember(value) { mutableStateOf(!masked) }
-  CardRow(
-    if (shown) value else MASK,
-    label,
+private fun FieldRow(shapes: ListItemShapes, field: Field, onCopy: (String, String) -> Unit) {
+  var shown by remember(field.value) { mutableStateOf(!field.masked) }
+  ListRow(
+    shapes,
+    if (shown) field.value else MASK,
+    overline = field.label,
+    leading = { Glyph(field.icon) },
     trailing = {
       Row {
-        if (masked) {
-          IconButton(onClick = { shown = !shown }) {
-            Icon(
-              painterResource(if (shown) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-              contentDescription = if (shown) "Hide $label" else "Show $label",
-            )
+        if (field.masked) {
+          IconAction(
+            if (shown) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+            if (shown) "Hide ${field.label}" else "Show ${field.label}",
+          ) {
+            shown = !shown
           }
         }
-        if (onCopy != null) {
-          IconButton(onClick = { onCopy(label, value) }) {
-            Icon(painterResource(R.drawable.ic_copy), contentDescription = "Copy $label")
-          }
-        }
+        if (field.copyable) IconAction(R.drawable.ic_content_copy, "Copy ${field.label}") { onCopy(field.label, field.value) }
       }
     },
-    monospace = code,
+    monospace = field.code || field.masked,
   )
 }
 
-/** The current one-time code, with a wave that runs down as it expires. */
+/** The current one-time code, with a wavy ring that runs down as it expires. */
 @Composable
-private fun CodeRow(code: SecretSession.Code, onCopy: (String, String) -> Unit) {
+private fun CodeRow(shapes: ListItemShapes, code: SecretSession.Code, onCopy: (String, String) -> Unit) {
   val now by
     produceState(SystemClock.elapsedRealtime(), code) {
       while (true) {
@@ -308,11 +355,14 @@ private fun CodeRow(code: SecretSession.Code, onCopy: (String, String) -> Unit) 
         delay(200)
       }
     }
-  Column {
-    ValueRow("One-time code", code.value, onCopy)
-    LinearWavyProgressIndicator(
-      progress = { ((code.expiresAt - now) / TOTP_PERIOD_MILLIS).coerceIn(0f, 1f) },
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-    )
-  }
+  ListRow(
+    shapes,
+    code.value.chunked(3).joinToString(" "),
+    overline = "One-time code",
+    // Read in the lambda, so the ticking clock only redraws the ring.
+    leading = { CircularWavyProgressIndicator(progress = { ((code.expiresAt - now) / TOTP_PERIOD_MILLIS).coerceIn(0f, 1f) }, Modifier.size(28.dp)) },
+    trailing = { IconAction(R.drawable.ic_content_copy, "Copy one-time code") { onCopy("One-time code", code.value) } },
+    // Big and thin: the digits are what people read here.
+    titleStyle = MaterialTheme.typography.displaySmall,
+  )
 }

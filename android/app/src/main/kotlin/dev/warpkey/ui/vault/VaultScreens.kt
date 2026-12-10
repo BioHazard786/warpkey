@@ -1,65 +1,196 @@
 package dev.warpkey.ui.vault
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.MediumFloatingActionButton
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
-import dev.warpkey.data.atLeast
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.warpkey.R
+import dev.warpkey.data.CredentialType
 import dev.warpkey.data.Loader
 import dev.warpkey.data.Project
 import dev.warpkey.data.ProjectDetail
 import dev.warpkey.data.SearchIndex
+import dev.warpkey.data.atLeast
 import dev.warpkey.data.byClient
 import dev.warpkey.data.credentialType
 import dev.warpkey.data.find
-import dev.warpkey.ui.CardRow
-import dev.warpkey.ui.EmptyText
+import dev.warpkey.ui.EmptyState
+import dev.warpkey.ui.ErrorText
+import dev.warpkey.ui.Glyph
+import dev.warpkey.ui.IconAction
+import dev.warpkey.ui.IconBadge
+import dev.warpkey.ui.ListRow
 import dev.warpkey.ui.Page
-import dev.warpkey.ui.SectionTitle
 import dev.warpkey.ui.ShapeAvatar
+import dev.warpkey.ui.ThinProgress
+import dev.warpkey.ui.group
+import kotlinx.coroutines.launch
+
+@DrawableRes
+fun CredentialType.icon(): Int =
+  when (this) {
+    CredentialType.Login -> R.drawable.ic_password
+    CredentialType.ApiKey -> R.drawable.ic_api
+    CredentialType.Database -> R.drawable.ic_database
+    CredentialType.Server -> R.drawable.ic_dns
+    CredentialType.Ssh -> R.drawable.ic_terminal
+    CredentialType.Rdp -> R.drawable.ic_desktop_windows
+    CredentialType.Ftp -> R.drawable.ic_upload_file
+    CredentialType.Vpn -> R.drawable.ic_vpn_key
+    CredentialType.Wifi -> R.drawable.ic_wifi
+    CredentialType.Env -> R.drawable.ic_data_object
+    CredentialType.Note -> R.drawable.ic_sticky_note_2
+    CredentialType.Other -> R.drawable.ic_key
+  }
 
 @Composable
-fun LockAction(onLock: () -> Unit) {
-  IconButton(onClick = onLock) { Icon(Icons.Filled.Lock, contentDescription = "Lock now") }
+fun LockAction(onLock: () -> Unit) = IconAction(R.drawable.ic_lock, "Lock now", onClick = onLock)
+
+@Composable
+fun ProjectsScreen(
+  loader: Loader<List<Project>>,
+  search: Loader<SearchIndex>,
+  host: String,
+  /** Null when the app lock is off. */
+  onLock: (() -> Unit)?,
+  onOpen: (Project) -> Unit,
+  onOpenCredential: (id: String, title: String) -> Unit,
+) {
+  val state = rememberSearchBarState()
+  val scope = rememberCoroutineScope()
+  Page(
+    "Vault",
+    loader,
+    subtitle = host,
+    actions = { onLock?.let { LockAction(it) } },
+    floatingPosition = FabPosition.End,
+    floating = {
+      MediumFloatingActionButton(onClick = { scope.launch { state.animateToExpanded() } }) {
+        Glyph(R.drawable.ic_search, "Search the vault", Modifier.size(FloatingActionButtonDefaults.MediumIconSize))
+      }
+    },
+  ) { projects ->
+    if (projects.isEmpty()) {
+      item(key = "empty") { EmptyState(R.drawable.ic_folder, "No projects yet", "Projects shared with you show up here.") }
+    }
+    val groups = projects.byClient()
+    for ((client, members) in groups) {
+      // A single unnamed group needs no client name.
+      val title = if (client == null && groups.size == 1) "Projects" else client ?: "No client"
+      group(title, members, key = { it.id }) { project, shapes ->
+        ListRow(
+          shapes,
+          project.name,
+          project.description?.takeIf { it.isNotBlank() },
+          onClick = { onOpen(project) },
+          leading = { ShapeAvatar(project.name, project.id) },
+          trailing = { Glyph(R.drawable.ic_chevron_right) },
+        )
+      }
+    }
+  }
+  VaultSearch(state, search, onOpenCredential)
+}
+
+/** Full-screen search over everything this account can see, opened from the search button. */
+@Composable
+private fun VaultSearch(state: SearchBarState, loader: Loader<SearchIndex>, onOpen: (id: String, title: String) -> Unit) {
+  val query = rememberTextFieldState()
+  val scope = rememberCoroutineScope()
+  val keyboard = LocalSoftwareKeyboardController.current
+  // The index is fetched when someone actually searches, not with every visit to the vault.
+  LaunchedEffect(state.targetValue) { if (state.targetValue == SearchBarValue.Expanded) loader.refresh() }
+
+  ExpandedFullScreenContainedSearchBar(
+    state = state,
+    inputField = {
+      SearchBarDefaults.InputField(
+        textFieldState = query,
+        searchBarState = state,
+        onSearch = { keyboard?.hide() },
+        placeholder = { Text("Search the vault", Modifier.clearAndSetSemantics {}) },
+        leadingIcon = { IconAction(R.drawable.ic_arrow_back, "Close search") { scope.launch { state.animateToCollapsed() } } },
+        trailingIcon =
+          if (query.text.isNotEmpty()) {
+            { IconAction(R.drawable.ic_close, "Clear") { query.clearText() } }
+          } else {
+            null
+          },
+      )
+    },
+  ) {
+    SearchResults(loader, query.text.toString(), onOpen)
+  }
 }
 
 @Composable
-fun ProjectsScreen(loader: Loader<List<Project>>, host: String, onLock: () -> Unit, onOpen: (Project) -> Unit) {
-  Page("Vault", loader, subtitle = host, actions = { LockAction(onLock) }) { projects ->
-    if (projects.isEmpty()) item { EmptyText("No projects are shared with you yet.") }
-    val groups = projects.byClient()
-    for ((client, members) in groups) {
-      // A single unnamed group needs no heading.
-      if (client != null || groups.size > 1) item { SectionTitle(client ?: "No client") }
-      items(members, key = { it.id }) { project ->
-        CardRow(
-          project.name,
-          project.description,
-          onClick = { onOpen(project) },
-          leading = { ShapeAvatar(project.name, project.id) },
-        )
+private fun SearchResults(loader: Loader<SearchIndex>, query: String, onOpen: (id: String, title: String) -> Unit) {
+  val state by loader.state.collectAsStateWithLifecycle()
+  var type by rememberSaveable { mutableStateOf<String?>(null) }
+  val index = state.data
+  val types = remember(index) { index?.credentials?.map { it.type }?.distinct().orEmpty() }
+  val results = remember(index, query, type) { index?.find(query, type).orEmpty() }
+
+  LazyColumn(contentPadding = PaddingValues(16.dp)) {
+    if (index == null) {
+      item {
+        ErrorText(state.error)
+        if (state.loading) ThinProgress(Modifier.fillMaxWidth())
       }
+      return@LazyColumn
+    }
+    typeFilter(types, type) { type = it }
+    if (results.isEmpty()) {
+      item { EmptyState(R.drawable.ic_search, "Nothing matches", "Try a title, username, URL, tag or client.") }
+    }
+    group(if (query.isBlank() && type == null) "Everything" else "${results.size} found", results, key = { it.id }) { item, shapes ->
+      CredentialRow(
+        shapes,
+        item.title,
+        item.type,
+        listOfNotNull(item.projectName, item.username, "Archived".takeIf { item.archived }).joinToString(" · "),
+        item.needsRotation,
+        onClick = { onOpen(item.id, item.title) },
+      )
     }
   }
 }
@@ -74,28 +205,31 @@ fun ProjectScreen(
 ) {
   var type by rememberSaveable { mutableStateOf<String?>(null) }
   val state by loader.state.collectAsStateWithLifecycle()
+  val project = state.data?.project
   Page(
-    name,
+    project?.name ?: name,
     loader,
+    subtitle = project?.clientName,
     onBack = onBack,
+    floatingPosition = FabPosition.End,
     floating = {
-      if (atLeast(state.data?.project?.permission, "editor")) {
-        ExtendedFloatingActionButton(
-          onClick = onCreate,
-          // The button hides its text from screen readers, so the icon has to name it.
-          icon = { Icon(Icons.Filled.Add, contentDescription = "New credential") },
-          text = { Text("New credential") },
-        )
+      if (atLeast(project?.permission, "editor")) {
+        MediumFloatingActionButton(onClick = onCreate) {
+          Glyph(R.drawable.ic_add, "New credential", Modifier.size(FloatingActionButtonDefaults.MediumIconSize))
+        }
       }
     },
   ) { detail ->
     val present = detail.credentials.map { it.type }.distinct()
     val selected = type?.takeIf { it in present }
     typeFilter(present, selected) { type = it }
-    if (detail.credentials.isEmpty()) item { EmptyText("No credentials in this project yet.") }
-    items(detail.credentials.filter { selected == null || it.type == selected }, key = { it.id }) { credential ->
+    if (detail.credentials.isEmpty()) {
+      item(key = "empty") { EmptyState(R.drawable.ic_key, "Nothing here yet", "Credentials added to this project show up here.") }
+    }
+    val shown = detail.credentials.filter { selected == null || it.type == selected }
+    group(if (shown.size == 1) "1 credential" else "${shown.size} credentials", shown, key = { it.id }) { credential, shapes ->
       CredentialRow(
-        credential.id,
+        shapes,
         credential.title,
         credential.type,
         credential.username ?: credential.url,
@@ -106,58 +240,49 @@ fun ProjectScreen(
   }
 }
 
-@Composable
-fun SearchScreen(loader: Loader<SearchIndex>, onOpen: (id: String, title: String) -> Unit) {
-  var query by rememberSaveable { mutableStateOf("") }
-  var type by rememberSaveable { mutableStateOf<String?>(null) }
-  Page("Search", loader) { index ->
-    item {
-      OutlinedTextField(
-        value = query,
-        onValueChange = { query = it },
-        label = { Text("Title, username, URL, tag or client") },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-      )
-    }
-    typeFilter(index.credentials.map { it.type }.distinct(), type) { type = it }
-    val results = index.find(query, type)
-    if (results.isEmpty()) item { EmptyText("Nothing matches.") }
-    items(results, key = { it.id }) { item ->
-      CredentialRow(
-        item.id,
-        item.title,
-        item.type,
-        listOfNotNull(item.projectName, item.username, "Archived".takeIf { item.archived }).joinToString(" · "),
-        item.needsRotation,
-        onClick = { onOpen(item.id, item.title) },
-      )
-    }
-  }
-}
-
-/** Connected toggles for the types on show; pointless when there is only one. */
+/** Filter chips for the types on show; pointless when there is only one. */
 private fun LazyListScope.typeFilter(present: List<String>, selected: String?, onSelect: (String?) -> Unit) {
   if (present.size < 2) return
-  item {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  item(key = "types") {
+    Row(
+      Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       for (type in present) {
-        ToggleButton(checked = type == selected, onCheckedChange = { onSelect(type.takeIf { it != selected }) }) {
-          Text(credentialType(type).label)
-        }
+        val kind = credentialType(type)
+        val on = type == selected
+        FilterChip(
+          selected = on,
+          onClick = { onSelect(type.takeIf { !on }) },
+          label = { Text(kind.label) },
+          leadingIcon = { Glyph(if (on) R.drawable.ic_check else kind.icon(), modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+        )
       }
     }
   }
 }
 
 @Composable
-private fun CredentialRow(id: String, title: String, type: String, detail: String?, needsRotation: Boolean, onClick: () -> Unit) {
-  val label = credentialType(type).label
-  CardRow(
+private fun CredentialRow(
+  shapes: ListItemShapes,
+  title: String,
+  type: String,
+  detail: String?,
+  needsRotation: Boolean,
+  onClick: () -> Unit,
+) {
+  val kind = credentialType(type)
+  ListRow(
+    shapes,
     title,
-    listOfNotNull(detail?.takeIf { it.isNotBlank() } ?: label, "Needs rotation".takeIf { needsRotation }).joinToString(" · "),
+    detail?.takeIf { it.isNotBlank() } ?: kind.label,
     onClick = onClick,
-    leading = { ShapeAvatar(label, type) },
+    leading = { IconBadge(kind.icon()) },
+    trailing =
+      if (needsRotation) {
+        { Glyph(R.drawable.ic_warning, "Needs rotation", tint = MaterialTheme.colorScheme.error) }
+      } else {
+        null
+      },
   )
 }

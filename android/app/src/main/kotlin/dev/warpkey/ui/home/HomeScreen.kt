@@ -1,22 +1,25 @@
 package dev.warpkey.ui.home
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.runtime.Composable
-import dev.warpkey.ui.editor.EditorViewModel
-import dev.warpkey.ui.editor.EditorScreen
-import dev.warpkey.data.credentialDetail
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.warpkey.ui.admin.ActivityScreen
+import dev.warpkey.ui.admin.MembersScreen
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -24,20 +27,26 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.warpkey.App
+import dev.warpkey.R
 import dev.warpkey.data.Loader
 import dev.warpkey.data.WarpkeyApi
+import dev.warpkey.data.credentialDetail
+import dev.warpkey.ui.Glyph
+import dev.warpkey.ui.editor.EditorScreen
+import dev.warpkey.ui.editor.EditorViewModel
 import dev.warpkey.ui.settings.SettingsScreen
 import dev.warpkey.ui.settings.account
 import dev.warpkey.ui.vault.CredentialScreen
 import dev.warpkey.ui.vault.CredentialViewModel
 import dev.warpkey.ui.vault.ProjectScreen
 import dev.warpkey.ui.vault.ProjectsScreen
-import dev.warpkey.ui.vault.SearchScreen
 
 private sealed interface Route {
   data object Vault : Route
 
-  data object Search : Route
+  data object Members : Route
+
+  data object Activity : Route
 
   data object Settings : Route
 
@@ -49,10 +58,18 @@ private sealed interface Route {
   data class Editor(val projectId: String, val credentialId: String?) : Route
 }
 
-private enum class Tab(val route: Route, val label: String, val icon: ImageVector) {
-  Vault(Route.Vault, "Vault", Icons.Filled.Home),
-  Search(Route.Search, "Search", Icons.Filled.Search),
-  Settings(Route.Settings, "Settings", Icons.Filled.Settings),
+private enum class Tab(
+  val route: Route,
+  val label: String,
+  @DrawableRes val icon: Int,
+  @DrawableRes val selectedIcon: Int,
+  /** The server refuses these to anyone below admin, so they aren't offered. */
+  val adminOnly: Boolean = false,
+) {
+  Vault(Route.Vault, "Vault", R.drawable.ic_shield_lock, R.drawable.ic_shield_lock_filled),
+  Members(Route.Members, "Members", R.drawable.ic_group, R.drawable.ic_group_filled, adminOnly = true),
+  Activity(Route.Activity, "Activity", R.drawable.ic_history, R.drawable.ic_history_filled, adminOnly = true),
+  Settings(Route.Settings, "Settings", R.drawable.ic_settings, R.drawable.ic_settings_filled),
 }
 
 /** Held in a ViewModel, so unlocking returns you to where you were. */
@@ -71,27 +88,39 @@ fun HomeScreen(app: App, api: WarpkeyApi) {
   val entries = stack.entries
   val current = entries.lastOrNull { entry -> Tab.entries.any { it.route == entry } }
   val back: () -> Unit = { if (entries.size > 1) entries.removeAt(entries.lastIndex) }
-  fun openCredential(id: String, title: String) {
-    entries.add(Route.Credential(id, title))
-  }
+  val openCredential: (String, String) -> Unit = { id, title -> entries.add(Route.Credential(id, title)) }
 
-  val adaptive = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+  val lockEnabled by app.tokens.lockEnabled.collectAsStateWithLifecycle()
+  val me = viewModel(key = "me") { Loader { api.me() } }
+  LaunchedEffect(me) { me.refresh() }
+  val role = me.state.collectAsStateWithLifecycle().value.data?.role
+  val admin = role == "owner" || role == "admin"
+
+  val adaptive = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
+  // No tabs over the form: switching tab would throw the draft away without asking.
+  val layout = if (entries.lastOrNull() is Route.Editor) NavigationSuiteType.None else adaptive
+  val bottomBar =
+    layout == NavigationSuiteType.ShortNavigationBarCompact ||
+      layout == NavigationSuiteType.ShortNavigationBarMedium ||
+      layout == NavigationSuiteType.NavigationBar
 
   NavigationSuiteScaffold(
-    // No tabs over the form: switching tab would throw the draft away without asking.
-    layoutType = if (entries.lastOrNull() is Route.Editor) NavigationSuiteType.None else adaptive,
+    layoutType = layout,
     navigationSuiteItems = {
-      for (tab in Tab.entries) {
+      for (tab in Tab.entries.filter { admin || !it.adminOnly }) {
+        val selected = current == tab.route
         item(
-          selected = current == tab.route,
+          selected = selected,
           onClick = { stack.select(tab.route) },
-          icon = { Icon(tab.icon, contentDescription = null) },
+          icon = { Glyph(if (selected) tab.selectedIcon else tab.icon) },
           label = { Text(tab.label) },
         )
       }
-    }
+    },
   ) {
     NavDisplay(
+      // The bar already sits above the gesture area; the screens mustn't make room for it again.
+      modifier = if (bottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier,
       backStack = entries,
       onBack = back,
       // Each entry gets its own ViewModels, dropped when it's popped.
@@ -99,32 +128,31 @@ fun HomeScreen(app: App, api: WarpkeyApi) {
       entryProvider =
         entryProvider {
           entry<Route.Vault> {
+            val cached = remember { app.searchCache.read() }
             ProjectsScreen(
               viewModel { Loader { api.projects() } },
+              search =
+                viewModel(key = "search") {
+                  Loader(cached) {
+                    val token = app.tokens.token
+                    api.searchIndex().also { index -> app.searchCache.write(index) { app.tokens.token == token } }
+                  }
+                },
               host = api.origin.substringAfter("://"),
-              onLock = app.tokens::lock,
+              onLock = app.tokens::lock.takeIf { lockEnabled },
               onOpen = { entries.add(Route.Project(it.id, it.name)) },
+              onOpenCredential = openCredential,
             )
           }
-          entry<Route.Search> {
-            val cached = remember { app.searchCache.read() }
-            SearchScreen(
-              viewModel {
-                Loader(cached) {
-                  val token = app.tokens.token
-                  api.searchIndex().also { index -> app.searchCache.write(index) { app.tokens.token == token } }
-                }
-              },
-              ::openCredential,
-            )
-          }
+          entry<Route.Members> { MembersScreen(app, api, viewModel { Loader { api.team() } }) }
+          entry<Route.Activity> { ActivityScreen(api, viewModel { Loader { api.audit() } }) }
           entry<Route.Settings> { SettingsScreen(app, api, viewModel { Loader { api.account() } }) }
           entry<Route.Project> { route ->
             ProjectScreen(
               viewModel { Loader { api.project(route.id) } },
               route.name,
               back,
-              ::openCredential,
+              openCredential,
               onCreate = { entries.add(Route.Editor(route.id, null)) },
             )
           }

@@ -8,7 +8,13 @@ import { authClient } from "@/lib/auth-client";
 import { notifyError } from "@/lib/errors";
 
 /** The passkey button, plus passkeys offered in the email field's autofill. */
-export const PasskeySignIn = ({ lastUsed }: { lastUsed: boolean }) => {
+export const PasskeySignIn = ({
+  lastUsed,
+  next,
+}: {
+  lastUsed: boolean;
+  next: string;
+}) => {
   const router = useRouter();
 
   useEffect(() => {
@@ -21,11 +27,11 @@ export const PasskeySignIn = ({ lastUsed }: { lastUsed: boolean }) => {
       // Errors here mean nobody picked one (or the button took over): stay quiet.
       const result = await authClient.signIn.passkey({ autoFill: true });
       if (result.data) {
-        await router.navigate({ to: "/" });
+        await router.navigate({ href: next });
       }
     };
     offerInAutofill();
-  }, [router]);
+  }, [next, router]);
 
   const signIn = async () => {
     const result = await authClient.signIn.passkey();
@@ -33,7 +39,7 @@ export const PasskeySignIn = ({ lastUsed }: { lastUsed: boolean }) => {
       notifyError(new Error(result.error.message ?? "Passkey sign-in failed."));
       return;
     }
-    await router.navigate({ to: "/" });
+    await router.navigate({ href: next });
   };
 
   return (

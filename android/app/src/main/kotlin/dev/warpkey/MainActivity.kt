@@ -25,7 +25,8 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       val theme by app.settings.theme.collectAsStateWithLifecycle()
-      WarpkeyTheme(theme) {
+      val dynamicColor by app.settings.dynamicColor.collectAsStateWithLifecycle()
+      WarpkeyTheme(theme, dynamicColor) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppRoot() }
       }
     }

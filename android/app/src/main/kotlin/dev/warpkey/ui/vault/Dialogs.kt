@@ -2,6 +2,9 @@ package dev.warpkey.ui.vault
 
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -24,7 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.warpkey.R
 import dev.warpkey.ui.ConnectedChoice
+import dev.warpkey.ui.Glyph
 import dev.warpkey.ui.ErrorText
 
 private const val HOUR = 3_600_000L
@@ -33,9 +38,17 @@ private val EXPIRY = listOf(HOUR to "1 hour", 24 * HOUR to "24 hours", 7 * 24 * 
 
 /** Asks before something that changes or destroys data. */
 @Composable
-fun ConfirmDialog(title: String, text: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDialog(
+  title: String,
+  text: String,
+  action: String,
+  onConfirm: () -> Unit,
+  onDismiss: () -> Unit,
+  @DrawableRes icon: Int? = null,
+) {
   AlertDialog(
     onDismissRequest = onDismiss,
+    icon = icon?.let { { Glyph(it) } },
     title = { Text(title) },
     text = { Text(text) },
     confirmButton = {
@@ -52,9 +65,10 @@ fun ConfirmDialog(title: String, text: String, action: String, onConfirm: () -> 
   )
 }
 
-private fun Context.offer(link: String) {
+/** The system share sheet, for a link that should go to someone else. */
+fun Context.offer(link: String, title: String = "Send share link") {
   val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
-  startActivity(Intent.createChooser(send, "Send share link"))
+  startActivity(Intent.createChooser(send, title))
 }
 
 @Composable
@@ -81,6 +95,7 @@ fun ShareDialog(
   AlertDialog(
     // A finished link can't be shown again, so a stray tap outside mustn't throw it away.
     onDismissRequest = { if (link == null) onDismiss() },
+    icon = { Glyph(if (link == null) R.drawable.ic_share else R.drawable.ic_link) },
     title = { Text("Share $title") },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -92,7 +107,14 @@ fun ShareDialog(
           ConnectedChoice(EXPIRY.map { it.first }, expiry, { value -> EXPIRY.first { it.first == value }.second }, { expiry = it })
           ErrorText(share.error)
         } else {
-          SelectionContainer { Text(link, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
+          SelectionContainer {
+            Text(
+              link,
+              fontFamily = FontFamily.Monospace,
+              style = MaterialTheme.typography.bodySmall,
+              modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.medium).padding(12.dp),
+            )
+          }
           Text("Send it now: the key isn't stored anywhere, so this link can't be shown again. Attachments and 2FA seeds aren't included.")
         }
       }

@@ -14,6 +14,7 @@ import dev.warpkey.data.SessionLock
 import dev.warpkey.data.TokenStore
 import dev.warpkey.data.WarpkeyApi
 import dev.warpkey.ui.SecretClipboard
+import dev.warpkey.ui.auth.forgetCredentialState
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -63,7 +64,10 @@ class App : Application() {
     val token = tokens.token ?: return
     val api = api()
     tokens.clear()
-    scope.launch { runCatching { api.signOut(token) } }
+    scope.launch {
+      forgetCredentialState(this@App)
+      runCatching { api.signOut(token) }
+    }
   }
 
   override fun onCreate() {

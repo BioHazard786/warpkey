@@ -2,18 +2,27 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { admin, bearer, lastLoginMethod, twoFactor } from "better-auth/plugins";
+import {
+  admin,
+  bearer,
+  deviceAuthorization,
+  lastLoginMethod,
+  twoFactor,
+} from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 
 import * as authSchema from "@/db/auth-schema";
 import type { Db } from "@/db/client";
+import { recordEvent } from "@/server/domain/audit";
 import {
   authorizeSignup,
   completeSignup,
   SignupDeniedError,
 } from "@/server/domain/signup";
 
+import { ANDROID_CLIENT_ID, apkKeyHashOrigin } from "./android-app";
+import { generateUserCode } from "./device-link";
 import { hashPassword, verifyPassword } from "./password-hash";
 import { readSignupCredentials, SIGNUP_DENIED } from "./signup-request";
 import { tagBrave } from "./user-agent";
@@ -28,6 +37,8 @@ const roles = {
 };
 
 export interface AuthConfig {
+  /** Signing certificates of the Android app; passkeys accept ceremonies from them. */
+  androidCerts?: string[];
   baseURL: string;
   db: Db;
   extraPlugins?: Parameters<typeof betterAuth>[0]["plugins"];
@@ -57,6 +68,20 @@ export const createAuth = (config: AuthConfig) =>
     databaseHooks: {
       session: {
         create: {
+          // A phone approved from the web gets its session here, with no password to show for it.
+          after: async (created, ctx) => {
+            if (ctx?.path !== "/device/token") {
+              return;
+            }
+            await recordEvent(config.db, {
+              action: "auth.device_sign_in",
+              actorId: created.userId,
+              ip: created.ipAddress,
+              targetId: created.id,
+              targetType: "session",
+              userAgent: created.userAgent,
+            });
+          },
           // Brave's user agent is identical to Chrome's; only Sec-CH-UA names it.
           before: (incoming, ctx) => {
             const headers = ctx?.headers ?? ctx?.request?.headers;
@@ -121,12 +146,22 @@ export const createAuth = (config: AuthConfig) =>
       admin({ ac, adminRoles: ["owner"], defaultRole: "member", roles }),
       // Native apps sign in without cookies: the token comes back in `set-auth-token`.
       bearer(),
+      // "Approve from web": the app shows a code, a signed-in browser accepts it.
+      deviceAuthorization({
+        expiresIn: "10m",
+        generateUserCode,
+        validateClient: (clientId) => clientId === ANDROID_CLIENT_ID,
+        verificationUri: `${config.baseURL}/device`,
+      }),
       // Remembers the last sign-in method in a readable cookie so /login can highlight it.
       lastLoginMethod({ maxAge: ONE_YEAR_SECONDS }),
       passkey({
         // A passkey replaces password and code, so it must check who is holding it.
         authenticatorSelection: { userVerification: "required" },
-        origin: new URL(config.baseURL).origin,
+        origin: [
+          new URL(config.baseURL).origin,
+          ...(config.androidCerts ?? []).map(apkKeyHashOrigin),
+        ],
         rpID: new URL(config.baseURL).hostname,
         rpName: "Warpkey",
       }),

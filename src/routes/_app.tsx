@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/user-avatar";
 import { authClient } from "@/lib/auth-client";
+import { userCodeFrom } from "@/lib/device-link";
 import { hasRole } from "@/lib/roles";
 import { getCurrentUser, getPublicConfig } from "@/server/functions/session";
 import type { SessionActor } from "@/server/session";
@@ -264,7 +265,21 @@ export const Route = createFileRoute("/_app")({
     if (!user) {
       cachedUser = null;
       const config = await getPublicConfig();
-      throw redirect({ to: config.needsSetup ? "/setup" : "/login" });
+      if (config.needsSetup) {
+        throw redirect({ to: "/setup" });
+      }
+      throw redirect({
+        search: {
+          // An "Approve from web" link has to survive signing in first.
+          device:
+            location.pathname === "/device"
+              ? userCodeFrom(
+                  (location.search as { user_code?: string }).user_code
+                )
+              : undefined,
+        },
+        to: "/login",
+      });
     }
     // Until the sign-in policy is met, only the pages that can meet it open.
     if (

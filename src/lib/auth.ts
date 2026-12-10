@@ -3,12 +3,14 @@ import { env } from "cloudflare:workers";
 
 import { db } from "@/db";
 
+import { parseCertFingerprints } from "./android-app";
 import { createAuth } from "./auth-factory";
 
 const provider = (id?: string, secret?: string) =>
   id && secret ? { clientId: id, clientSecret: secret } : undefined;
 
 export const auth = createAuth({
+  androidCerts: parseCertFingerprints(env.ANDROID_APP_CERT_SHA256),
   baseURL: env.BETTER_AUTH_URL,
   db,
   // tanstackStartCookies must stay last in the plugin list.

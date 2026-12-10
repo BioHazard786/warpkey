@@ -1,14 +1,19 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
 
+// Release signing, from the untracked local.properties. Without it the release APK is left unsigned.
+val signing = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
+
 android {
   namespace = "dev.warpkey"
-  compileSdk = 37
+  compileSdk { version = release(37) { minorApiLevel = 2 } }
   defaultConfig {
-    applicationId = "dev.warpkey"
+    applicationId = "com.biohazard786.warpkey" // namespace stays dev.warpkey: it only names the Kotlin packages
     // Android 11: the first release where one Keystore key can accept biometrics or the screen lock.
     minSdk = 30
     targetSdk = 37
@@ -16,16 +21,28 @@ android {
     versionName = providers.gradleProperty("versionName").getOrElse("0.1.0")
   }
 
-  buildTypes {
-    debug {
-      // Windows are FLAG_SECURE unless a developer opts out to take screenshots: -PallowScreenshots
-      buildConfigField("boolean", "SECURE_WINDOW", "${!providers.gradleProperty("allowScreenshots").isPresent}")
+  signingConfigs {
+    signing.getProperty("storeFile")?.let { path ->
+      create("release") {
+        // Relative to app/, the Gradle convention.
+        storeFile = file(path)
+        storePassword = signing.getProperty("storePassword")
+        keyAlias = signing.getProperty("keyAlias")
+        keyPassword = signing.getProperty("keyPassword")
+      }
     }
+  }
+
+  // Windows are FLAG_SECURE unless a developer opts out to take screenshots: -PallowScreenshots
+  val secureWindow = "${!providers.gradleProperty("allowScreenshots").isPresent}"
+  buildTypes {
+    debug { buildConfigField("boolean", "SECURE_WINDOW", secureWindow) }
     release {
-      buildConfigField("boolean", "SECURE_WINDOW", "true")
+      signingConfig = signingConfigs.findByName("release")
+      buildConfigField("boolean", "SECURE_WINDOW", secureWindow)
       isMinifyEnabled = true
       isShrinkResources = true
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }
 
@@ -60,11 +77,14 @@ dependencies {
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.material3.navigation.suite)
-  implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
   // Installs the baseline profiles Compose ships, so sideloaded APKs aren't JIT-only at first launch.
+  // One system sheet for saved passwords, passkeys and Google; Play services backs it before Android 14.
+  implementation(libs.androidx.credentials)
+  implementation(libs.androidx.credentials.play)
+  implementation(libs.googleid)
   implementation(libs.androidx.profileinstaller)
   debugImplementation(libs.androidx.compose.ui.tooling)
 
