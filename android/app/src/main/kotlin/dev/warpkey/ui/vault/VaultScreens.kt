@@ -137,7 +137,7 @@ private fun VaultSearch(state: SearchBarState, loader: Loader<SearchIndex>, onOp
   val query = rememberTextFieldState()
   val scope = rememberCoroutineScope()
   val keyboard = LocalSoftwareKeyboardController.current
-  // The index is fetched when someone actually searches, not with every visit to the vault.
+  // Fetched again on opening search, as it may have changed since the vault loaded it.
   LaunchedEffect(state.targetValue) { if (state.targetValue == SearchBarValue.Expanded) loader.refresh() }
 
   ExpandedFullScreenContainedSearchBar(
@@ -263,7 +263,7 @@ private fun LazyListScope.typeFilter(present: List<String>, selected: String?, o
 }
 
 @Composable
-private fun CredentialRow(
+fun CredentialRow(
   shapes: ListItemShapes,
   title: String,
   type: String,

@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Warpkey" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Autofill: only the fingerprint prompt shows over the app being filled, unless a pick is needed. -->
+    <style name="Theme.Warpkey.Translucent">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

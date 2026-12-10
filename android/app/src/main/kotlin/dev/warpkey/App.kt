@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.SystemClock
+import dev.warpkey.autofill.AutofillApps
 import dev.warpkey.data.AppSettings
 import dev.warpkey.data.SearchCache
 import dev.warpkey.data.Session
@@ -40,6 +41,8 @@ class App : Application() {
 
   val searchCache by lazy { SearchCache(File(noBackupFilesDir, "search-index.json")) }
 
+  val autofillApps by lazy { AutofillApps(this) }
+
   val clipboard by lazy { SecretClipboard(this, scope) }
 
   private val client by lazy { OkHttpClient() }
@@ -50,8 +53,8 @@ class App : Application() {
     "Warpkey/${packageManager.getPackageInfo(packageName, 0).versionName} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})$form"
   }
 
-  fun api(server: HttpUrl = checkNotNull(settings.server.value)) =
-    WarpkeyApi(server, { tokens.token }, tokens::invalidate, userAgent, client)
+  fun api(server: HttpUrl = checkNotNull(settings.server.value), token: () -> String? = { tokens.token }) =
+    WarpkeyApi(server, token, tokens::invalidate, userAgent, client)
 
   /** A token belongs to the server that issued it, so switching always drops it. */
   fun changeServer(server: HttpUrl?) {
@@ -80,7 +83,10 @@ class App : Application() {
       tokens.session.collect {
         if (it is Session.Unlocked) lock.touch()
         // However the session ended, the cached metadata goes with it.
-        if (it == Session.SignedOut) searchCache.clear()
+        if (it == Session.SignedOut) {
+          searchCache.clear()
+          autofillApps.clear()
+        }
       }
     }
     registerReceiver(

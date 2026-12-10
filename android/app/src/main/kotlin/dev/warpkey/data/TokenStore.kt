@@ -65,8 +65,11 @@ class TokenStore(context: Context) {
 
   /** [cipher] is a [decryptCipher] that has been through the biometric prompt. */
   fun unlock(cipher: Cipher) {
-    _session.value = Session.Unlocked(String(cipher.doFinal(blob())))
+    _session.value = Session.Unlocked(read(cipher))
   }
+
+  /** The token for one use, e.g. one autofill, leaving the app itself locked. */
+  fun read(cipher: Cipher) = String(cipher.doFinal(blob()))
 
   /** Re-keeps the open session under the other kind of key. Turning the lock off should be confirmed first. */
   fun setLockEnabled(enabled: Boolean) {

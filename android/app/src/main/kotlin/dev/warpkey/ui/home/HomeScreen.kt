@@ -132,11 +132,14 @@ fun HomeScreen(app: App, api: WarpkeyApi) {
             ProjectsScreen(
               viewModel { Loader { api.projects() } },
               search =
+                // Fetched once per unlock, not only on search: autofill matches against this cache.
                 viewModel(key = "search") {
-                  Loader(cached) {
-                    val token = app.tokens.token
-                    api.searchIndex().also { index -> app.searchCache.write(index) { app.tokens.token == token } }
-                  }
+                  val loader =
+                    Loader(cached) {
+                      val token = app.tokens.token
+                      api.searchIndex().also { index -> app.searchCache.write(index) { app.tokens.token == token } }
+                    }
+                  loader.also { it.refresh() }
                 },
               host = api.origin.substringAfter("://"),
               onLock = app.tokens::lock.takeIf { lockEnabled },

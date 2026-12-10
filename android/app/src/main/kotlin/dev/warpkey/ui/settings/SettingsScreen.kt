@@ -1,7 +1,11 @@
 package dev.warpkey.ui.settings
 
+import android.content.Intent
 import android.os.Build
+import android.view.autofill.AutofillManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.warpkey.App
 import dev.warpkey.BuildConfig
@@ -100,6 +105,12 @@ fun SettingsScreen(app: App, api: WarpkeyApi, loader: Loader<Account>) {
   val host = api.origin.substringAfter("://")
   var dialog by remember { mutableStateOf<Dialog?>(null) }
   var removing by remember { mutableStateOf<Passkey?>(null) }
+  val autofill = remember { context.getSystemService(AutofillManager::class.java) }
+  var autofillOn by remember { mutableStateOf(autofill?.hasEnabledAutofillServices() == true) }
+  val chooseAutofill =
+    rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+      autofillOn = autofill?.hasEnabledAutofillServices() == true
+    }
 
   fun addPasskey() {
     scope.launch {
@@ -298,6 +309,24 @@ fun SettingsScreen(app: App, api: WarpkeyApi, loader: Loader<Account>) {
           }
         } else {
           null
+        },
+        { shapes ->
+          ListRow(
+            shapes,
+            "Autofill",
+            if (autofillOn) "On. To turn it off, use your phone's autofill settings" else "Fill passwords in other apps and browsers",
+            onClick =
+              if (autofillOn) {
+                null
+              } else {
+                {
+                  chooseAutofill.launch(
+                    Intent(android.provider.Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, "package:${context.packageName}".toUri())
+                  )
+                }
+              },
+            leading = { IconBadge(R.drawable.ic_password) },
+          )
         },
       ),
     ) { row, shapes ->
