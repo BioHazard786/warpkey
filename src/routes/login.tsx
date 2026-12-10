@@ -28,7 +28,7 @@ import { getCurrentUser, getPublicConfig } from "@/server/functions/session";
 const SignInProblem = ({ error }: { error: string }) => {
   const denied = error === SIGNUP_DENIED;
   return (
-    <AuthShell title="Sign in">
+    <AuthShell bare title="Sign in">
       <EmptyState
         description={
           denied
@@ -158,4 +158,5 @@ export const Route = createFileRoute("/login")({
     }
     return { config };
   },
+  head: () => ({ meta: [{ title: "Sign in · Warpkey" }] }),
 });

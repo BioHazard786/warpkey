@@ -222,7 +222,7 @@ const MembersPage = () => {
         setInviteOpen(false);
         form.reset();
         setShown({
-          description: `Send this one-time link to ${value.email}. It expires ${formatDateTime(result.expiresAt)}.`,
+          description: `For ${value.email}. Expires ${formatDateTime(result.expiresAt)}.`,
           title: "Invite link",
           url: result.url,
         });
@@ -236,7 +236,7 @@ const MembersPage = () => {
     try {
       const result = await createReset({ data: { userId: member.id } });
       setShown({
-        description: `Send this to ${member.name}. It expires ${formatDateTime(result.expiresAt)} and signs out their other sessions when used.`,
+        description: `For ${member.name}. Expires ${formatDateTime(result.expiresAt)}.`,
         title: "Password reset link",
         url: result.url,
       });
@@ -259,7 +259,7 @@ const MembersPage = () => {
           title="Members"
         />
         <Section aside={`${members.length} total`} title="People">
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -365,7 +365,7 @@ const MembersPage = () => {
           <DialogHeader>
             <DialogTitle>Invite a member</DialogTitle>
             <DialogDescription>
-              You&apos;ll get a one-time link to send them. No email is sent.
+              A one-time link to send them. No email goes out.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -433,9 +433,7 @@ const MembersPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Offboard {offboarding?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              They&apos;ll be signed out everywhere and can&apos;t sign in
-              again. Everything they revealed is flagged for rotation, and
-              you&apos;ll see the list next.
+              Signs them out for good and flags what they revealed for rotation.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -471,6 +469,7 @@ export const Route = createFileRoute("/_app/members")({
       throw redirect({ to: "/" });
     }
   },
-  component: MembersPage,
   loader: () => listMembersFn(),
+  component: MembersPage,
+  head: () => ({ meta: [{ title: "Members · Warpkey" }] }),
 });

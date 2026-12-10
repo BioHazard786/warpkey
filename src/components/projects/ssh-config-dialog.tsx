@@ -1,5 +1,7 @@
+import { IconInfoCircle } from "@tabler/icons-react";
+
 import { CopyBlock } from "@/components/copy-block";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -25,20 +27,18 @@ export const SshConfigDialog = ({
         <DialogHeader>
           <DialogTitle>SSH config</DialogTitle>
           <DialogDescription>
-            Paste into <code>~/.ssh/config</code>, save each private key as{" "}
-            <code>~/.ssh/&lt;host&gt;</code> (mode 600), then connect with{" "}
-            <code>ssh {hosts[0]?.alias ?? "<host>"}</code>.
+            Paste into <code>~/.ssh/config</code> and save each key as{" "}
+            <code>~/.ssh/&lt;host&gt;</code>.
           </DialogDescription>
         </DialogHeader>
         {hosts.length > 0 ? (
           <CopyBlock label="~/.ssh/config" value={sshConfig(hosts)} />
         ) : null}
         {missing.length > 0 ? (
-          <Alert>
-            <AlertDescription>
-              No host set, so left out: {missing.join(", ")}. Add one as{" "}
-              <code>host</code> or <code>host:port</code>.
-            </AlertDescription>
+          <Alert variant="info">
+            <IconInfoCircle />
+            <AlertTitle>Left out, no host set</AlertTitle>
+            <AlertDescription>{missing.join(", ")}</AlertDescription>
           </Alert>
         ) : null}
       </DialogContent>

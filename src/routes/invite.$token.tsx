@@ -5,16 +5,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { AuthShell } from "@/components/auth-shell";
+import { EmptyState } from "@/components/empty-state";
 import { TextField } from "@/components/form-fields";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -31,18 +25,12 @@ import {
 import { getPublicConfig } from "@/server/functions/session";
 
 const InvalidLink = () => (
-  <AuthShell title="Invitation">
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <IconMoodSad />
-        </EmptyMedia>
-        <EmptyTitle>This invite isn&apos;t valid</EmptyTitle>
-        <EmptyDescription>
-          It may have expired or already been used. Ask an admin for a new one.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+  <AuthShell bare title="Invitation">
+    <EmptyState
+      description="It may have expired or already been used. Ask an admin for a new one."
+      icon={<IconMoodSad />}
+      title="This invite isn't valid"
+    />
   </AuthShell>
 );
 

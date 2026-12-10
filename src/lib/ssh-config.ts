@@ -24,7 +24,7 @@ export const parseHost = (
     .replace(/^ssh:\/\//iu, "")
     .replace(/\/.*$/u, "");
   const groups =
-    /^(?:(?<user>[^@\s]+)@)?(?<host>\[[^\]]+\]|[^:\s]+)(?::(?<port>\d{1,5}))?$/u.exec(
+    /^(?:(?<user>[^@\s]+)@)?(?<host>\[[^\]\s]+\]|[^:\s]+)(?::(?<port>\d{1,5}))?$/u.exec(
       text
     )?.groups;
   if (!groups?.host) {
@@ -40,6 +40,13 @@ export const parseHost = (
 
 export const hasSshTargets = (credentials: { type: string }[]) =>
   credentials.some((c) => SSH_TYPES.has(c.type));
+
+/**
+ * A value pasted into ~/.ssh/config must be one token: a newline or space would
+ * let whoever edits the credential add a directive such as ProxyCommand.
+ */
+const token = (value: string | null | undefined) =>
+  value && /^[^\s"'#\\]+$/u.test(value) ? value : null;
 
 const slug = (title: string) =>
   title
@@ -70,7 +77,7 @@ export const sshHosts = (
       alias: n === 1 ? base : `${base}-${n}`,
       host: parsed.host,
       port: parsed.port,
-      user: c.username || parsed.user,
+      user: token(c.username) ?? parsed.user,
     });
   }
   return { hosts, missing };

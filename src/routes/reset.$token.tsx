@@ -5,15 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { AuthShell } from "@/components/auth-shell";
+import { EmptyState } from "@/components/empty-state";
 import { TextField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { notifyError, notifySuccess } from "@/lib/errors";
@@ -39,19 +33,12 @@ const ResetPage = () => {
 
   if (!account) {
     return (
-      <AuthShell title="Reset password">
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <IconMoodSad />
-            </EmptyMedia>
-            <EmptyTitle>This link isn&apos;t valid</EmptyTitle>
-            <EmptyDescription>
-              It may have expired or already been used. Ask an admin for a new
-              one.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+      <AuthShell bare title="Reset password">
+        <EmptyState
+          description="It may have expired or already been used. Ask an admin for a new one."
+          icon={<IconMoodSad />}
+          title="This link isn't valid"
+        />
       </AuthShell>
     );
   }

@@ -31,7 +31,8 @@ export interface ExposedCredential {
 /**
  * Every still-existing credential this person has revealed, optionally in one
  * project. A version row is written only when the secret changes, so the newest
- * one dates the last rotation; without any, the secret is as old as the credential.
+ * one that touched a main secret dates the last rotation; without any, the
+ * secret is as old as the credential.
  */
 export const revealedBy = async (
   db: Db,
@@ -43,9 +44,11 @@ export const revealedBy = async (
       createdAt: credential.createdAt,
       id: credential.id,
       lastRevealedAt: sql<number>`max(${auditLog.createdAt})`,
+      // Only a change to a main secret rotates it (as in updateCredential); a notes
+      // edit leaves the password they saw in place. Older rows didn't record fields.
       lastVersionAt: sql<
         number | null
-      >`(select max(${credentialVersion.createdAt}) from ${credentialVersion} where ${credentialVersion.credentialId} = ${credential.id})`,
+      >`(select max(${credentialVersion.createdAt}) from ${credentialVersion} where ${credentialVersion.credentialId} = ${credential.id} and (${credentialVersion.changedFields} is null or exists (select 1 from json_each(${credentialVersion.changedFields}) where value in ('password', 'apiKey', 'privateKey', 'env'))))`,
       needsRotation: credential.needsRotation,
       projectId: credential.projectId,
       projectName: project.name,

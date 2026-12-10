@@ -52,8 +52,13 @@ describe("blast radius", () => {
         targetId: credentialId,
         targetType: "credential",
       });
-    const rotate = (credentialId: string, hoursAgo: number) =>
+    const rotate = (
+      credentialId: string,
+      hoursAgo: number,
+      changedFields: string[] | null = null
+    ) =>
       t.db.insert(credentialVersion).values({
+        changedFields,
         ciphertext: "x",
         createdAt: new Date(Date.now() - hoursAgo * HOUR),
         credentialId,
@@ -83,6 +88,21 @@ describe("blast radius", () => {
       [rotated, false],
     ]);
     expect(report.some((c) => c.id === untouched)).toBeFalsy();
+  });
+
+  it("keeps a credential exposed when only its notes changed since", async () => {
+    const { admin, dev, make, reveal, rotate } = await setup();
+    const notesOnly = await make("Notes edited");
+    const rotated = await make("Password changed");
+    await reveal(notesOnly, 5);
+    await rotate(notesOnly, 2, ["notes", "fields"]);
+    await reveal(rotated, 5);
+    await rotate(rotated, 2, ["notes", "password"]);
+
+    const report = await getBlastRadius(t.db, admin, dev.id);
+    expect(
+      Object.fromEntries(report.map((c) => [c.id, c.exposed]))
+    ).toStrictEqual({ [notesOnly]: true, [rotated]: false });
   });
 
   it("leaves out deleted credentials", async () => {

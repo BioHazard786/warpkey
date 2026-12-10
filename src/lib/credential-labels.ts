@@ -85,8 +85,12 @@ export const SECRET_LABELS: Record<SecretField, string> = {
 
 export const formatDateTime = (date: Date | string | number) =>
   new Date(date).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
+    day: "numeric",
+    hour: "numeric",
+    hour12: true,
+    minute: "2-digit",
+    month: "short",
+    year: "numeric",
   });
 
 export const formatDate = (date: Date | string | number) =>

@@ -1,10 +1,10 @@
-import { IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconTrash } from "@tabler/icons-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
 import { CopyBlock } from "@/components/copy-block";
 import { Choice } from "@/components/credentials/share-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -138,18 +138,18 @@ const RequestForm = ({
       <DialogHeader>
         <DialogTitle>Request a secret</DialogTitle>
         <DialogDescription>
-          Send the link to your client. They fill in the login and it lands
-          here, encrypted, with no chat history holding a password. Each link
-          works once.
+          A one-time link your client uses to send a login straight into this
+          project.
         </DialogDescription>
       </DialogHeader>
       {link ? (
         <div className="flex min-w-0 flex-col gap-3">
           <CopyBlock label="Request link" value={link} />
-          <Alert>
+          <Alert variant="warning">
+            <IconAlertTriangle />
+            <AlertTitle>Copy it now</AlertTitle>
             <AlertDescription>
-              Copy it now; it can&apos;t be shown again. You&apos;ll see the
-              answer in this project&apos;s credentials and activity.
+              It can&apos;t be shown again. The answer lands in this project.
             </AlertDescription>
           </Alert>
         </div>

@@ -1,20 +1,19 @@
 import { IconDownload, IconMoodSad } from "@tabler/icons-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AuthShell } from "@/components/auth-shell";
 import { CopyBlock } from "@/components/copy-block";
+import { EmptyState } from "@/components/empty-state";
+import { OtpField } from "@/components/security/otp-field";
 import { Button } from "@/components/ui/button";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { toCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/errors";
@@ -27,15 +26,11 @@ import { consumeShareFn, shareInfoFn } from "@/server/functions/shares";
 const KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 
 const Unavailable = ({ message }: { message: string }) => (
-  <Empty>
-    <EmptyHeader>
-      <EmptyMedia variant="icon">
-        <IconMoodSad />
-      </EmptyMedia>
-      <EmptyTitle>Can&apos;t open this link</EmptyTitle>
-      <EmptyDescription>{message}</EmptyDescription>
-    </EmptyHeader>
-  </Empty>
+  <EmptyState
+    description={message}
+    icon={<IconMoodSad />}
+    title="Can't open this link"
+  />
 );
 
 const Bundle = ({ bundle }: { bundle: ShareBundle }) => (
@@ -89,10 +84,32 @@ const SharePage = () => {
   const [failure, setFailure] = useState<string | null>(null);
   // Set once the server says this link wants a PIN.
   const [pinSalt, setPinSalt] = useState<string | null>(null);
-  const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
+  // Bumped after a wrong PIN, so the boxes clear for the next try.
+  const [attempts, setAttempts] = useState(0);
 
-  const open = async (key: string) => {
+  // Asking changes nothing, so a PIN link shows its boxes (and a dead link says so) at once.
+  useEffect(() => {
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const known = await info({ data: { id } });
+        if (!cancelled) {
+          setPinSalt(known.pinSalt);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setFailure(errorMessage(error));
+        }
+      }
+    };
+    check();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, info]);
+
+  const open = async (key: string, pin: string) => {
     const known = pinSalt ? null : await info({ data: { id } });
     const salt = pinSalt ?? known?.pinSalt ?? null;
     if (salt && !pinSalt) {
@@ -114,6 +131,7 @@ const SharePage = () => {
         throw error;
       }
       setPinError(errorMessage(error));
+      setAttempts((n) => n + 1);
       return;
     }
     window.history.replaceState(null, "", window.location.pathname);
@@ -127,7 +145,7 @@ const SharePage = () => {
     }
   };
 
-  const submit = async () => {
+  const submit = async (pin: string) => {
     // The key lives only in the fragment, which is never sent to the server.
     const key = window.location.hash.slice(1);
     if (!KEY_PATTERN.test(key)) {
@@ -137,14 +155,16 @@ const SharePage = () => {
     }
     setBusy(true);
     setPinError(null);
-    await open(key).catch((error: unknown) => setFailure(errorMessage(error)));
+    await open(key, pin).catch((error: unknown) =>
+      setFailure(errorMessage(error))
+    );
     // oxlint-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
     setBusy(false);
   };
 
   if (failure) {
     return (
-      <AuthShell title="Shared secret">
+      <AuthShell bare title="Shared secret">
         <Unavailable message={failure} />
       </AuthShell>
     );
@@ -185,29 +205,34 @@ const SharePage = () => {
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          submit();
+          if (!busy) {
+            submit(String(new FormData(e.currentTarget).get("pin") ?? ""));
+          }
         }}
       >
         {pinSalt ? (
           <Field data-invalid={Boolean(pinError)}>
-            <FieldLabel htmlFor="share-pin">PIN</FieldLabel>
-            <Input
-              aria-invalid={Boolean(pinError)}
-              autoComplete="off"
+            <FieldLabel className="justify-center" htmlFor="share-pin">
+              PIN
+            </FieldLabel>
+            <OtpField
               autoFocus
+              disabled={busy}
               id="share-pin"
-              inputMode="numeric"
-              onChange={(e) => setPin(e.target.value)}
-              value={pin}
+              invalid={Boolean(pinError)}
+              key={attempts}
+              name="pin"
             />
-            {pinError ? <FieldError>{pinError}</FieldError> : null}
+            {pinError ? (
+              <FieldError className="text-center">{pinError}</FieldError>
+            ) : (
+              <FieldDescription className="text-center">
+                Six digits. It opens as soon as the last one is in.
+              </FieldDescription>
+            )}
           </Field>
         ) : null}
-        <Button
-          className="w-full"
-          disabled={busy || (pinSalt !== null && pin.length === 0)}
-          type="submit"
-        >
+        <Button className="w-full" disabled={busy} type="submit">
           {busy ? <Spinner data-icon="inline-start" /> : null}
           {pinSalt ? "Unlock" : "Reveal secret"}
         </Button>
@@ -218,5 +243,10 @@ const SharePage = () => {
 
 export const Route = createFileRoute("/s/$id")({
   component: SharePage,
-  head: () => ({ meta: [{ content: "noindex", name: "robots" }] }),
+  head: () => ({
+    meta: [
+      { content: "noindex", name: "robots" },
+      { title: "Shared secret · Warpkey" },
+    ],
+  }),
 });

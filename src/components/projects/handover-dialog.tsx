@@ -1,10 +1,11 @@
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 import { CopyBlock } from "@/components/copy-block";
 import { Choice, PinField } from "@/components/credentials/share-dialog";
 import type { CredentialMeta } from "@/components/credentials/types";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -121,19 +122,20 @@ const HandoverForm = ({
       <DialogHeader>
         <DialogTitle>Hand over {project.name}</DialogTitle>
         <DialogDescription>
-          One link with all {credentials.length} credentials, for the client to
-          keep when the work ends. It&apos;s encrypted in your browser; Warpkey
-          can&apos;t read it. Files and 2FA seeds aren&apos;t included.
+          All {credentials.length} credentials in one encrypted link for the
+          client. Files and 2FA seeds stay behind.
         </DialogDescription>
       </DialogHeader>
       {link ? (
         <div className="flex min-w-0 flex-col gap-3">
           <CopyBlock label="Handover link" value={link} />
           {pin ? <CopyBlock label="PIN (send separately)" value={pin} /> : null}
-          <Alert>
+          <Alert variant="warning">
+            <IconAlertTriangle />
+            <AlertTitle>Copy it now</AlertTitle>
             <AlertDescription>
-              Copy it now; it can&apos;t be shown again. The client can also
-              download everything as a CSV from the link.
+              It can&apos;t be shown again. The client can download a CSV from
+              it.
             </AlertDescription>
           </Alert>
         </div>

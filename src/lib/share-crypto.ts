@@ -6,7 +6,8 @@
 export const MAX_SHARE_CIPHERTEXT = 100_000;
 /** A whole project handed over at once. D1 rows top out at 2MB. */
 export const MAX_BUNDLE_CIPHERTEXT = 1_500_000;
-export const MIN_PIN_LENGTH = 4;
+/** Typed into six boxes (OtpField), so always six digits. */
+export const PIN_LENGTH = 6;
 const PIN_ITERATIONS = 600_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
@@ -154,11 +155,13 @@ export const decryptShare = async (
 /** Six random digits: easy to read out over the phone. */
 export const generatePin = (): string =>
   String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(
-    6,
+    PIN_LENGTH,
     "0"
   );
 
+const PIN_PATTERN = /^\d{6}$/u;
+
 export const pinProblem = (pin: string | null): string | null =>
-  pin !== null && pin.length < MIN_PIN_LENGTH
-    ? `The PIN needs at least ${MIN_PIN_LENGTH} characters.`
+  pin !== null && !PIN_PATTERN.test(pin)
+    ? `The PIN needs ${PIN_LENGTH} digits.`
     : null;

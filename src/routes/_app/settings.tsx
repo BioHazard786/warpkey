@@ -115,7 +115,7 @@ const SecuritySections = ({
   return (
     <>
       {security.required ? (
-        <Alert className="mb-10">
+        <Alert className="mb-10" variant="warning">
           <IconShieldLock />
           <AlertTitle>Secure your sign-in to continue</AlertTitle>
           <AlertDescription>

@@ -1,8 +1,10 @@
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 import { CopyBlock } from "@/components/copy-block";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { OtpField } from "@/components/security/otp-field";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,7 +20,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -109,11 +110,10 @@ export const PinField = ({
       </FieldDescription>
     ) : (
       <>
-        <Input
+        <OtpField
           aria-label="PIN"
-          autoComplete="off"
-          maxLength={32}
-          onChange={(e) => onChange(e.target.value)}
+          id="share-pin"
+          onChange={onChange}
           value={pin}
         />
         <FieldDescription>
@@ -181,20 +181,19 @@ const ShareForm = ({ credential, onOpenChange }: Omit<Props, "open">) => {
       <DialogHeader>
         <DialogTitle>Share {credential.title}</DialogTitle>
         <DialogDescription>
-          Creates a link you can send to someone outside the team. The secret is
-          encrypted in your browser and the key stays in the link, so Warpkey
-          can&apos;t read it.
+          A one-time link for someone outside the team, encrypted in your
+          browser.
         </DialogDescription>
       </DialogHeader>
       {link ? (
         <div className="flex min-w-0 flex-col gap-3">
           <CopyBlock label="Share link" value={link} />
           {pin ? <CopyBlock label="PIN (send separately)" value={pin} /> : null}
-          <Alert>
+          <Alert variant="warning">
+            <IconAlertTriangle />
+            <AlertTitle>Copy it now</AlertTitle>
             <AlertDescription>
-              Copy it now. The key isn&apos;t stored anywhere, so this link
-              can&apos;t be shown again. Attachments and 2FA seeds aren&apos;t
-              included.
+              It can&apos;t be shown again. Files and 2FA seeds stay behind.
             </AlertDescription>
           </Alert>
         </div>

@@ -17,14 +17,17 @@ const HALVES = [
   [3, 4, 5],
 ];
 
-/** Six-digit authenticator code; submits its form once the last digit is in. */
+/** Six-digit code or PIN; submits its form (if any) once the last digit is in. */
 export const OtpField = ({
   invalid = false,
   ...props
-}: Pick<ComponentProps<typeof InputOTP>, "autoFocus" | "disabled"> & {
+}: Pick<
+  ComponentProps<typeof InputOTP>,
+  "aria-label" | "autoFocus" | "disabled" | "onChange" | "value"
+> & {
   id: string;
   invalid?: boolean;
-  name: string;
+  name?: string;
 }) => {
   const input = useRef<HTMLInputElement>(null);
   return (

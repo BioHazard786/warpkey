@@ -16,7 +16,14 @@ import { ImportDialog } from "@/components/credentials/import-dialog";
 import { ShareDialog } from "@/components/credentials/share-dialog";
 import type { CredentialMeta } from "@/components/credentials/types";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
+import {
+  Dot,
+  PageHeader,
+  Section,
+  Stat,
+  StatRow,
+} from "@/components/page-header";
+import { ProjectAvatar } from "@/components/project-avatar";
 import { AccessTab } from "@/components/projects/access-tab";
 import { ActivityFeed } from "@/components/projects/activity-feed";
 import { HandoverDialog } from "@/components/projects/handover-dialog";
@@ -34,14 +41,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
   Table,
   TableBody,
   TableCell,
@@ -50,6 +49,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { When } from "@/components/when";
 import { TYPE_META } from "@/lib/credential-labels";
 import { notifyError, notifySuccess } from "@/lib/errors";
 import { atLeast } from "@/lib/permissions";
@@ -87,7 +87,10 @@ const ProjectHeader = ({
   onRequest: () => void;
   onSshConfig: () => void;
   onToggleArchive: () => void;
-  project: Pick<Project, "archivedAt" | "clientName" | "description" | "name">;
+  project: Pick<
+    Project,
+    "archivedAt" | "clientName" | "description" | "id" | "name"
+  >;
   /** The project has servers or SSH keys. */
   sshAvailable: boolean;
 }) => (
@@ -155,9 +158,49 @@ const ProjectHeader = ({
         ) : null}
       </>
     }
-    title={project.name}
+    title={
+      <span className="flex min-w-0 items-center gap-3">
+        <ProjectAvatar className="size-9" name={project.id} />
+        <span className="truncate">{project.name}</span>
+      </span>
+    }
   />
 );
+
+/** The project at a glance, in the family's pixel readouts. */
+const ProjectStats = ({
+  credentials,
+  permission,
+}: {
+  credentials: CredentialMeta[];
+  permission: Project["permission"];
+}) => {
+  const due = credentials.filter((c) => c.needsRotation).length;
+  const types = new Set(credentials.map((c) => c.type));
+  return (
+    <Section aside={due ? `${due} to rotate` : "nothing due"} title="Overview">
+      <StatRow>
+        <Stat label="Credentials">{credentials.length}</Stat>
+        <Stat
+          hint={due ? "flagged or past their date" : "all current"}
+          label="Rotation due"
+        >
+          <span className="flex items-center gap-3">
+            <Dot alert={due > 0} className={due ? "bg-down" : "bg-up"} />
+            {due}
+          </span>
+        </Stat>
+        <Stat
+          hint={[...types].map((t) => TYPE_META[t].label).join(", ")}
+          label="Types"
+        >
+          {types.size}
+        </Stat>
+        <Stat label="Your access">{permission ?? "shared"}</Stat>
+      </StatRow>
+    </Section>
+  );
+};
 
 type Tool = "handover" | "request" | "ssh";
 
@@ -263,6 +306,8 @@ const ProjectPage = () => {
       />
 
       <Tabs
+        // Room between the tab bar and whatever the tab shows.
+        className="gap-8"
         onValueChange={(value) => navigate({ search: { tab: value as Tab } })}
         value={tab}
       >
@@ -276,91 +321,98 @@ const ProjectPage = () => {
 
         <TabsContent value="credentials">
           {credentials.length === 0 ? (
-            <Empty variant="outline">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <IconMoodEmpty />
-                </EmptyMedia>
-                <EmptyTitle>No credentials yet</EmptyTitle>
-                <EmptyDescription>
-                  Logins, API keys, SSH keys and notes for this project live
-                  here.
-                </EmptyDescription>
-              </EmptyHeader>
+            <EmptyState
+              description="Logins, API keys, SSH keys and notes for this project live here."
+              icon={<IconMoodEmpty />}
+              title="No credentials yet"
+            >
               {canAdd ? (
-                <EmptyContent>
-                  <Button onClick={() => openForm()}>
-                    <IconPlus data-icon="inline-start" />
-                    Add credential
-                  </Button>
-                </EmptyContent>
+                <Button onClick={() => openForm()}>
+                  <IconPlus data-icon="inline-start" />
+                  Add credential
+                </Button>
               ) : null}
-            </Empty>
+            </EmptyState>
           ) : (
-            <div className="overflow-hidden rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="hidden sm:table-cell">Type</TableHead>
-                    <TableHead className="hidden md:table-cell">
-                      Username
-                    </TableHead>
-                    <TableHead className="hidden md:table-cell">Tags</TableHead>
-                    <TableHead className="w-10">
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {credentials.map((c) => (
-                    <TableRow
-                      className="cursor-pointer"
-                      key={c.id}
-                      onClick={() => setSelectedId(c.id)}
-                    >
-                      <TableCell>
-                        <span className="font-medium">{c.title}</span>
-                        {/* The Type column is hidden on phones, so show it here instead. */}
-                        <span className="text-muted-foreground block sm:hidden">
-                          {TYPE_META[c.type].label}
-                        </span>
-                        {c.needsRotation ? (
-                          <Badge className="ml-2" variant="destructive">
-                            rotate
-                          </Badge>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        {TYPE_META[c.type].label}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        <span className="text-muted-foreground">
-                          {c.username ?? ""}
-                        </span>
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        <div className="flex flex-wrap gap-1">
-                          {c.tags.map((t) => (
-                            <Badge key={t} variant="outline">
-                              {t}
-                            </Badge>
-                          ))}
-                        </div>
-                      </TableCell>
-                      {/* Menu and dialogs are portaled but still bubble clicks to the row. */}
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <CredentialActions
-                          credential={c}
-                          onDelete={setDeleting}
-                          onEdit={openForm}
-                          onShare={setSharing}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="flex flex-col gap-10">
+              <ProjectStats
+                credentials={credentials}
+                permission={project.permission}
+              />
+              <Section aside={credentials.length} title="Credentials">
+                <div className="overflow-hidden rounded-xl border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Credential</TableHead>
+                        <TableHead className="hidden md:table-cell">
+                          Tags
+                        </TableHead>
+                        <TableHead className="hidden text-right sm:table-cell">
+                          Updated
+                        </TableHead>
+                        <TableHead className="w-10">
+                          <span className="sr-only">Actions</span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {credentials.map((c) => (
+                        <TableRow
+                          className="cursor-pointer"
+                          key={c.id}
+                          onClick={() => setSelectedId(c.id)}
+                        >
+                          <TableCell className="w-1/2 max-w-0">
+                            <span className="flex items-center gap-2">
+                              {c.needsRotation ? (
+                                <Dot alert className="bg-down" />
+                              ) : null}
+                              <span className="truncate font-medium">
+                                {c.title}
+                              </span>
+                              {c.needsRotation ? (
+                                <span className="sr-only">
+                                  (needs rotation)
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="text-muted-foreground mt-1 flex items-center gap-2 font-mono text-xs">
+                              <Badge variant="secondary">
+                                {TYPE_META[c.type].label}
+                              </Badge>
+                              <span className="truncate">
+                                {c.username ?? c.url ?? ""}
+                              </span>
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <div className="flex flex-wrap gap-1">
+                              {c.tags.map((t) => (
+                                <Badge key={t} variant="outline">
+                                  {t}
+                                </Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground hidden text-right text-xs sm:table-cell">
+                            <When dateOnly value={c.updatedAt} />
+                          </TableCell>
+                          {/* Menu and dialogs are portaled but still bubble clicks to the row. */}
+                          <TableCell onClick={(e) => e.stopPropagation()}>
+                            <CredentialActions
+                              credential={c}
+                              onDelete={setDeleting}
+                              onEdit={openForm}
+                              onShare={setSharing}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </Section>
             </div>
           )}
         </TabsContent>
@@ -409,7 +461,7 @@ const ProjectPage = () => {
       {/* Mounted only while open, so it starts from the saved values. */}
       {renaming ? (
         <ProjectDialog
-          description="Projects with the same client are listed together."
+          description="Projects with the same client are grouped."
           initial={{
             clientName: project.clientName ?? "",
             description: project.description ?? "",
@@ -480,4 +532,13 @@ export const Route = createFileRoute("/_app/projects/$projectId")({
     };
   },
   component: ProjectPage,
+  head: ({ loaderData }) => ({
+    meta: [
+      {
+        title: loaderData
+          ? `${loaderData.project.name} · Warpkey`
+          : "Project · Warpkey",
+      },
+    ],
+  }),
 });

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { decryptShare, encryptShare, pinProofFor } from "./share-crypto";
+import {
+  decryptShare,
+  encryptShare,
+  generatePin,
+  pinProblem,
+  pinProofFor,
+} from "./share-crypto";
 import { formatShareText } from "./share-text";
 import vector from "./share-vector.json";
 
@@ -85,5 +91,15 @@ describe("share crypto", () => {
         pinProof
       );
     });
+  });
+});
+
+describe(pinProblem, () => {
+  it("accepts exactly six digits, the boxes the recipient types into", () => {
+    expect(pinProblem(null)).toBeNull();
+    expect(pinProblem(generatePin())).toBeNull();
+    expect(pinProblem("12345")).not.toBeNull();
+    expect(pinProblem("1234567")).not.toBeNull();
+    expect(pinProblem("12345a")).not.toBeNull();
   });
 });

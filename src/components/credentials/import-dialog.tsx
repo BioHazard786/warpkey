@@ -110,8 +110,7 @@ export const ImportDialog = ({
         <DialogHeader>
           <DialogTitle>Import credentials</DialogTitle>
           <DialogDescription>
-            A CSV export from Bitwarden, 1Password or a browser. Delete the file
-            afterwards: it holds these passwords in plain text.
+            A CSV from Bitwarden, 1Password or a browser. Delete it after.
           </DialogDescription>
         </DialogHeader>
         <FieldGroup>

@@ -48,8 +48,7 @@ export const DeleteCredentialDialog = ({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {credential?.title}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently removes the credential and its history. It
-            can&apos;t be undone.
+            It and its history go for good.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

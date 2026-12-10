@@ -5,13 +5,18 @@ import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 
-/** The family's auth layout: ASCII wordmark, serif title, one card, footer. */
+/**
+ * The family's auth layout: ASCII wordmark, serif title, one card, footer.
+ * `bare` drops the card, for a notice that brings its own dashed frame (EmptyState).
+ */
 export const AuthShell = ({
+  bare = false,
   children,
   description,
   footer,
   title,
 }: {
+  bare?: boolean;
   children: ReactNode;
   description?: ReactNode;
   footer?: ReactNode;
@@ -33,10 +38,14 @@ export const AuthShell = ({
           </p>
         ) : null}
       </div>
-      <Card>
-        <CardContent>{children}</CardContent>
-        {footer ? <CardFooter>{footer}</CardFooter> : null}
-      </Card>
+      {bare ? (
+        children
+      ) : (
+        <Card>
+          <CardContent>{children}</CardContent>
+          {footer ? <CardFooter>{footer}</CardFooter> : null}
+        </Card>
+      )}
       <SiteFooter />
     </div>
   </main>

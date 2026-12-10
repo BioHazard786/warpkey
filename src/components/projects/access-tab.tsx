@@ -1,7 +1,7 @@
 import { IconEye, IconTrash } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { BlastRadiusSheet } from "@/components/blast-radius-sheet";
 import type { BlastRadiusTarget } from "@/components/blast-radius-sheet";
@@ -58,7 +58,8 @@ const GRANT_ITEMS = [
 const endOfDay = (value: string) =>
   value ? new Date(`${value}T23:59:59`) : null;
 
-const today = () => new Date().toLocaleDateString("en-CA");
+// Only a hint for the picker (UTC may be a day off); the server rejects past dates.
+const today = () => new Date().toISOString().slice(0, 10);
 
 const UntilField = ({
   onChange,
@@ -66,17 +67,21 @@ const UntilField = ({
 }: {
   onChange: (value: string) => void;
   value: string;
-}) => (
-  <Field className="sm:w-40">
-    <FieldLabel>Until (optional)</FieldLabel>
-    <Input
-      min={today()}
-      onChange={(e) => onChange(e.target.value)}
-      type="date"
-      value={value}
-    />
-  </Field>
-);
+}) => {
+  const id = useId();
+  return (
+    <Field className="sm:w-40">
+      <FieldLabel htmlFor={id}>Until (optional)</FieldLabel>
+      <Input
+        id={id}
+        min={today()}
+        onChange={(e) => onChange(e.target.value)}
+        type="date"
+        value={value}
+      />
+    </Field>
+  );
+};
 
 const Until = ({ value }: { value: Date | null }) =>
   value ? (

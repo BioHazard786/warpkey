@@ -111,9 +111,8 @@ const Body = ({ target }: { target: BlastRadiusTarget }) => {
       <SheetHeader>
         <SheetTitle>What {target.name} has seen</SheetTitle>
         <SheetDescription>
-          Every credential they revealed{target.projectId ? " here" : ""}.
-          &ldquo;Exposed&rdquo; ones haven&apos;t changed since, so they may
-          still know the secret.
+          What they revealed{target.projectId ? " here" : ""}. Exposed ones
+          haven&apos;t changed since.
         </SheetDescription>
       </SheetHeader>
       <div className="flex-1 px-4">

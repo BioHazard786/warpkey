@@ -13,7 +13,7 @@ function Empty({
       className={cn(
         "flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border-dashed p-6 text-center text-balance",
         // The warp family frames a standalone empty state in a dashed border.
-        variant === "outline" && "border",
+        variant === "outline" && "border-input border-2",
         className
       )}
       {...props}

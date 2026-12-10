@@ -5,13 +5,7 @@ import { useState } from "react";
 
 import { AuthShell } from "@/components/auth-shell";
 import { CredentialForm } from "@/components/credentials/credential-form";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { EmptyState } from "@/components/empty-state";
 import { notifyError } from "@/lib/errors";
 import {
   fulfilSecretRequestFn,
@@ -26,15 +20,7 @@ const Notice = ({
   description: string;
   icon: React.ReactNode;
   title: string;
-}) => (
-  <Empty>
-    <EmptyHeader>
-      <EmptyMedia variant="icon">{icon}</EmptyMedia>
-      <EmptyTitle>{title}</EmptyTitle>
-      <EmptyDescription>{description}</EmptyDescription>
-    </EmptyHeader>
-  </Empty>
-);
+}) => <EmptyState description={description} icon={icon} title={title} />;
 
 const RequestPage = () => {
   const request = Route.useLoaderData();
@@ -44,7 +30,7 @@ const RequestPage = () => {
 
   if (!request) {
     return (
-      <AuthShell title="Send a secret">
+      <AuthShell bare title="Send a secret">
         <Notice
           description="It may have expired or already been used. Ask for a new one."
           icon={<IconMoodSad />}
@@ -56,7 +42,7 @@ const RequestPage = () => {
 
   if (sent) {
     return (
-      <AuthShell title="Send a secret">
+      <AuthShell bare title="Send a secret">
         <Notice
           description={`${request.requestedBy} can see it now. This link no longer works, so you can close this page.`}
           icon={<IconCircleCheck />}
@@ -102,5 +88,10 @@ export const Route = createFileRoute("/r/$id")({
   loader: ({ params }) =>
     getSecretRequestFn({ data: { token: params.id } }).catch(() => null),
   component: RequestPage,
-  head: () => ({ meta: [{ content: "noindex", name: "robots" }] }),
+  head: () => ({
+    meta: [
+      { content: "noindex", name: "robots" },
+      { title: "Send a secret · Warpkey" },
+    ],
+  }),
 });

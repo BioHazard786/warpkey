@@ -11,6 +11,10 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+        // Custom colours the way shadcn's docs do them: a tinted panel with matching ink.
+        warning:
+          "border-amber-200 bg-amber-50 text-amber-900 *:data-[slot=alert-description]:text-amber-900/80 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50 dark:*:data-[slot=alert-description]:text-amber-50/80",
+        info: "border-sky-200 bg-sky-50 text-sky-900 *:data-[slot=alert-description]:text-sky-900/80 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-50 dark:*:data-[slot=alert-description]:text-sky-50/80",
       },
     },
     defaultVariants: {

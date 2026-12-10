@@ -114,4 +114,5 @@ export const Route = createFileRoute("/setup")({
     }
     return { config };
   },
+  head: () => ({ meta: [{ title: "Set up · Warpkey" }] }),
 });

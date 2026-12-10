@@ -1,16 +1,20 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { workspaceSettings } from "@/db/schema";
+import { credential, workspaceSettings } from "@/db/schema";
 import { createTestDb } from "@/test/db";
 import type { TestDb } from "@/test/db";
 import { addProjectMember, makeProject, makeUser } from "@/test/factories";
+import { makeKeyRing } from "@/test/keyring";
 
 import { getProjectPermission } from "./access";
+import { grantCredential } from "./access-admin";
+import { createCredential } from "./credentials";
 import { ForbiddenError, InvalidInputError, NotFoundError } from "./errors";
 import {
   archiveProject,
   createProject,
   getProject,
+  getProjectsOverview,
   listProjects,
   updateProject,
 } from "./projects";
@@ -136,6 +140,38 @@ describe("projects", () => {
       await expect(
         listProjects(t.db, actorOf(owner), { includeArchived: true })
       ).resolves.toHaveLength(1);
+    });
+  });
+
+  describe(getProjectsOverview, () => {
+    it("counts credentials, but not for projects seen through a grant", async () => {
+      const ring = await makeKeyRing();
+      const owner = await makeUser(t.db, { role: "owner" });
+      const member = await makeUser(t.db, { role: "member" });
+      const asOwner = actorOf(owner);
+      const full = await makeProject(t.db, owner.id, { name: "Full" });
+      const partial = await makeProject(t.db, owner.id, { name: "Partial" });
+      await addProjectMember(t.db, full.id, member.id, "viewer", owner.id);
+      const add = (projectId: string, title: string) =>
+        createCredential(t.db, ring, asOwner, projectId, {
+          secret: { password: "x" },
+          title,
+          type: "login",
+        });
+      await add(full.id, "A");
+      await add(full.id, "B");
+      const shared = await add(partial.id, "Shared");
+      await add(partial.id, "Hidden");
+      await t.db.update(credential).set({ needsRotation: true });
+      await grantCredential(t.db, asOwner, shared.id, member.id, "viewer");
+
+      const { projects } = await getProjectsOverview(t.db, actorOf(member));
+      expect(
+        projects.map((p) => [p.name, p.credentials, p.rotationDue])
+      ).toStrictEqual([
+        ["Full", 2, 2],
+        ["Partial", null, null],
+      ]);
     });
   });
 

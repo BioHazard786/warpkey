@@ -50,3 +50,61 @@ export const Section = ({
     {children}
   </section>
 );
+
+/** Readouts side by side, unboxed, so they share their left edge with whatever is below. */
+export const StatRow = ({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) => (
+  <div className={cn("grid grid-cols-2 gap-6 sm:grid-cols-4", className)}>
+    {children}
+  </div>
+);
+
+/** A readout: mono label, pixel numeral, one quiet line. */
+export const Stat = ({
+  children,
+  hint,
+  label,
+}: {
+  children: ReactNode;
+  hint?: ReactNode;
+  label: string;
+}) => (
+  <div className="flex min-w-0 flex-col gap-1.5">
+    <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
+      {label}
+    </span>
+    {/* Truncating clips, so leave room on the left for a status dot's ping. */}
+    <span className="font-pixel -ml-2 h-8 truncate pl-2 text-3xl leading-8 tabular-nums">
+      {children}
+    </span>
+    {hint ? (
+      <span className="text-muted-foreground truncate text-xs">{hint}</span>
+    ) : null}
+  </div>
+);
+
+/** A status dot; `alert` adds the family's radar ping so it is findable at a glance. */
+export const Dot = ({
+  alert = false,
+  className,
+}: {
+  alert?: boolean;
+  className?: string;
+}) => (
+  <span aria-hidden className="relative inline-flex size-2.5 shrink-0">
+    {alert ? (
+      <span
+        className={cn(
+          "absolute inset-0 animate-ping rounded-full opacity-75",
+          className
+        )}
+      />
+    ) : null}
+    <span className={cn("relative size-full rounded-full", className)} />
+  </span>
+);
