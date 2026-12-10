@@ -72,7 +72,7 @@ const RequestPage = () => {
       title="Send a secret"
     >
       {request.note ? (
-        <blockquote className="text-muted-foreground border-l-2 pl-3 text-sm">
+        <blockquote className="text-muted-foreground mx-4 mt-4 border-l-2 pl-3 text-sm">
           {request.note}
         </blockquote>
       ) : null}
