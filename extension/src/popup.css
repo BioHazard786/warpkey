@@ -1,20 +1,64 @@
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#fff, #0a0a0a);
-  --fg: light-dark(#0a0a0a, #fafafa);
-  --muted: light-dark(#71717a, #a1a1aa);
-  --line: light-dark(#e4e4e7, #27272a);
-  --accent: light-dark(#18181b, #fafafa);
-  --accent-fg: light-dark(#fafafa, #18181b);
-  --danger: light-dark(#dc2626, #f87171);
-  font:
-    13px/1.4 system-ui,
-    sans-serif;
+/* The web app's fonts and tokens (src/styles.css), latin only to keep the package small. */
+@font-face {
+  font-family: "Geist";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Geist Serif Heart";
+  font-display: swap;
+  src: url("../../node_modules/geist/dist/fonts/geist-serif/GeistSerif-Heart.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Geist Pixel Square";
+  font-display: swap;
+  src: url("../../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Square.woff2")
+    format("woff2");
 }
 
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --fg: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+  --muted-fg: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
+  --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
+  --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
+  --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  --primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
+  --primary-fg: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+  --destructive: light-dark(
+    oklch(0.577 0.245 27.325),
+    oklch(0.704 0.191 22.216)
+  );
+  --up: #10b981;
+  --radius: 10px;
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --serif: "Geist Serif Heart", ui-serif, Georgia, serif;
+  --pixel: "Geist Pixel Square", "Geist Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* On body, not :root: Chromium's own extension stylesheet sets body's font. */
 body {
   margin: 0;
-  width: 360px;
+  font: 13px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  width: 380px;
   background: var(--bg);
   color: var(--fg);
 }
@@ -22,25 +66,93 @@ body {
 #app {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 14px;
+  padding: 14px;
+}
+
+/* Wordmark bar: live dot, pixel name, the open site on the right. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 18px/1 var(--pixel);
+  letter-spacing: 0.025em;
+}
+
+.dot {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+}
+
+.dot::before,
+.dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--up);
+}
+
+.dot::before {
+  opacity: 0.6;
+  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot::before {
+    animation: none;
+  }
+}
+
+.site {
+  overflow: hidden;
+  color: var(--muted-fg);
+  font: 11px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 h1 {
   margin: 0;
-  font-size: 15px;
+  font: 400 24px/1.15 var(--serif);
+  letter-spacing: -0.01em;
+}
+
+.lede {
+  margin: -6px 0 0;
+  color: var(--muted-fg);
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-weight: 500;
 }
 
@@ -49,57 +161,166 @@ select,
 button {
   font: inherit;
   color: inherit;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+}
+
+input,
+select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) * 0.8);
   background: transparent;
-  padding: 6px 8px;
+  font-weight: 400;
+}
+
+select option {
+  background: var(--bg);
+}
+
+input::placeholder {
+  color: var(--muted-fg);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.8);
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  padding: 4px 8px;
+  transition: background 0.15s;
 }
 
 button:hover {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  background: var(--muted);
 }
 
 button.primary {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: var(--accent);
-  padding: 6px 8px;
+  height: 34px;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-size: 13px;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+button.primary:hover {
+  background: color-mix(in oklab, var(--primary) 85%, var(--bg));
+}
+
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-fg);
+}
+
+button.ghost:hover {
+  background: var(--muted);
+  color: var(--fg);
+}
+
+/* Search box with a lens drawn by mask, so it takes the text colour. */
+.search {
+  position: relative;
+  display: block;
+}
+
+.search::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  background: var(--muted-fg);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m21 21-6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.search input {
+  width: 100%;
+  padding-left: 31px;
+}
+
+/* The family's section label: mono caps over a hairline, count on the right. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.marker {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-fg);
+  font: 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 400px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .list {
-  list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 380px;
-  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  overflow: hidden;
 }
 
 .row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  padding: 9px 10px;
 }
 
-.row.match {
-  border-left: 2px solid var(--accent);
-  padding-left: 6px;
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.row:hover {
+  background: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+
+/* Square marble tile, the project avatar's look in two palette colours. */
+.tile {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
 }
 
 .info {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
 }
@@ -111,20 +332,48 @@ button.primary {
   white-space: nowrap;
 }
 
+.info strong {
+  font-weight: 500;
+}
+
 .info span {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--muted-fg);
+  font: 11px var(--mono);
 }
 
 .actions {
   display: flex;
-  gap: 4px;
   flex-shrink: 0;
+  gap: 4px;
+}
+
+.actions button {
+  padding: 0 8px;
+}
+
+/* Dashed frame, as warpdrop draws empty states and things waiting on you. */
+.dashed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 14px;
+  border: 2px dashed var(--input);
+  border-radius: calc(var(--radius) * 1.4);
+  color: var(--muted-fg);
+  text-align: center;
+}
+
+.code {
+  color: var(--fg);
+  font: 30px/1 var(--pixel);
+  letter-spacing: 0.08em;
 }
 
 .status {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-fg);
+  font-size: 12px;
 }
 
 .status:empty {
@@ -132,10 +381,63 @@ button.primary {
 }
 
 .status[data-tone="error"] {
-  color: var(--danger);
+  color: var(--destructive);
 }
 
 footer {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.actions button.primary {
+  height: 28px;
+  font-size: 12px;
+}
+
+.marker-text {
+  font: 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Copy buttons: Tabler's user and key, drawn by mask so they take the text colour. */
+button.icon {
+  width: 28px;
+  padding: 0;
+}
+
+button.icon::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: currentcolor;
+  mask: var(--glyph) center / contain no-repeat;
+}
+
+button.user {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0'/%3E%3Cpath d='M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2'/%3E%3C/svg%3E");
+}
+
+button.key {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0z'/%3E%3Cpath d='M15 9h.01'/%3E%3C/svg%3E");
+}
+
+.switch {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--primary);
 }

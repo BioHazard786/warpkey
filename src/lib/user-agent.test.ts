@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeDevice, tagBrave } from "./user-agent";
+import { describeDevice, tagBrave, tagExtension } from "./user-agent";
 
 const CHROME_WIN =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
@@ -43,6 +43,16 @@ describe(describeDevice, () => {
     expect(describeDevice(`${CHROME_WIN} Brave`).label).toBe(
       "Brave on Windows"
     );
+  });
+
+  it("names the browser extension from the tag added at device sign-in", () => {
+    expect(describeDevice(tagExtension(FIREFOX_LINUX)).label).toBe(
+      "Firefox extension on Linux"
+    );
+    expect(
+      describeDevice(tagBrave(tagExtension(CHROME_WIN), '"Brave";v="130"'))
+        .label
+    ).toBe("Brave extension on Windows");
   });
 
   it("falls back for missing or unknown agents", () => {

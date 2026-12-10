@@ -5,6 +5,7 @@ Fill and save logins from a Warpkey vault in Chromium browsers (Chrome, Edge, Br
 - **Sign in** with the same "Approve from web" flow as the Android app. The popup shows a code and opens your vault's approval page in a new tab. The extension never sees your password.
 - **Search** every credential you can see. Logins for the open site are listed first.
 - **Fill** a username and password into the page with one click. Fill is offered only when the page is on the credential's host or one of its subdomains, so a look-alike domain never gets a password. If the login has a 2FA secret, the current code is copied after filling.
+- **Icon in login fields** (off by default): turn on "Show the Warpkey icon in login fields" in the popup. A small key appears inside login fields on sites you have logins for; click it, pick a login, and it fills. Only logins saved for that site are offered, and nothing is revealed until you click one.
 - **Copy** a username or password. Copied passwords are wiped from the clipboard after 30 seconds.
 - **Save login** reads the username and password typed on the current page and adds them to a project you can edit.
 
@@ -36,8 +37,9 @@ Open the popup (or press Alt+Shift+W), enter your vault's address, and approve t
 | `clipboardWrite` | Writes and clears copied passwords. |
 | `offscreen` (Chromium only) | Chromium's background worker has no clipboard, so clearing it borrows a hidden page. |
 | Optional host access | Requested for your vault's address only, when you sign in. The extension can't reach it otherwise. |
+| Optional access to all sites | Only for the login-field icon, asked for when you turn it on and given back when you turn it off. |
 
-There's no content script on every page and no access to all sites: the extension only touches a page when you ask it to.
+With the login-field icon off (the default) there's no content script on any page and no access to all sites: the extension only touches a page when you ask it to. With it on, a small script runs on every page. It does nothing until you focus a login field, then asks only for the titles and usernames of logins saved for that site. The page can't see or click the icon's menu.
 
 ## Publishing
 

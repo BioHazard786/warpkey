@@ -22,11 +22,11 @@ import {
 } from "@/server/domain/signup";
 
 import { apkKeyHashOrigin } from "./android-app";
-import { DEVICE_CLIENTS } from "./device-clients";
+import { DEVICE_CLIENTS, EXTENSION_CLIENT_ID } from "./device-clients";
 import { generateUserCode } from "./device-link";
 import { hashPassword, verifyPassword } from "./password-hash";
 import { readSignupCredentials, SIGNUP_DENIED } from "./signup-request";
-import { tagBrave } from "./user-agent";
+import { tagBrave, tagExtension } from "./user-agent";
 
 const ac = createAccessControl(defaultStatements);
 // Only `owner` gets Better Auth's raw admin API. Workspace admins act through
@@ -86,11 +86,16 @@ export const createAuth = (config: AuthConfig) =>
           // Brave's user agent is identical to Chrome's; only Sec-CH-UA names it.
           before: (incoming, ctx) => {
             const headers = ctx?.headers ?? ctx?.request?.headers;
+            const userAgent =
+              incoming.userAgent ?? headers?.get("user-agent") ?? null;
+            const fromExtension =
+              ctx?.path === "/device/token" &&
+              ctx.body?.client_id === EXTENSION_CLIENT_ID;
             return Promise.resolve({
               data: {
                 ...incoming,
                 userAgent: tagBrave(
-                  incoming.userAgent ?? headers?.get("user-agent") ?? null,
+                  fromExtension ? tagExtension(userAgent) : userAgent,
                   headers?.get("sec-ch-ua") ?? null
                 ),
               },

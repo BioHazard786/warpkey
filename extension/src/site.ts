@@ -17,7 +17,9 @@ export const hostOf = (address: string | null | undefined): string | null => {
 
 /**
  * Whether a page may be filled with a credential saved for `saved`: the same
- * host, or a subdomain of it, so a look-alike domain never matches.
+ * host, or a subdomain of it, so a look-alike domain never matches. A plain
+ * http page only matches a login saved with http:// spelled out, so a
+ * downgraded connection never receives a password meant for https.
  * shortcut: no public suffix list, so a login saved for app.example.com won't
  * offer itself on example.com; add one if people ask for that.
  */
@@ -27,7 +29,10 @@ export const siteMatches = (
 ): boolean => {
   const page = hostOf(pageUrl);
   const host = hostOf(saved);
+  const downgraded =
+    pageUrl?.startsWith("http://") && !saved?.trim().startsWith("http://");
   return (
+    !downgraded &&
     page !== null &&
     host !== null &&
     (page === host || page.endsWith(`.${host}`))

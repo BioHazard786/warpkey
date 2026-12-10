@@ -40,6 +40,24 @@ for (const browser of browsers) {
     publicDir: here("public"),
     root: here("src"),
   });
+  // Content scripts can't be modules, so the field icon is one self-contained file.
+  // oxlint-disable-next-line no-await-in-loop -- see above
+  await build({
+    build: {
+      emptyOutDir: false,
+      lib: {
+        entry: here("src/inline.ts"),
+        fileName: () => "inline.js",
+        formats: ["iife"],
+        name: "warpkeyInline",
+      },
+      minify: false,
+      outDir,
+    },
+    configFile: false,
+    logLevel: "warn",
+    publicDir: false,
+  });
   // oxlint-disable-next-line no-await-in-loop -- see above
   await writeFile(
     `${outDir}/manifest.json`,

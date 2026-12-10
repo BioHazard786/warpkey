@@ -18,6 +18,13 @@ export const tagBrave = (
     ? `${userAgent}${BRAVE_TAG}`
     : userAgent;
 
+const EXTENSION_TAG = " Warpkey-Extension";
+
+// The extension's service worker sends its browser's agent unchanged, so the
+// device sign-in tags it. Must run before tagBrave, whose tag has to stay last.
+export const tagExtension = (userAgent: string | null): string | null =>
+  userAgent && `${userAgent}${EXTENSION_TAG}`;
+
 // Order matters: Edge, Opera and Brave also say "Chrome"; Chrome also says "Safari".
 const BROWSERS: [RegExp, string][] = [
   [/^Warpkey\//u, "Warpkey app"],
@@ -67,5 +74,8 @@ export const describeDevice = (
   if (!(browser && system)) {
     return { kind: "desktop", label: "Unknown device" };
   }
-  return { kind: kindOf(userAgent ?? ""), label: `${browser} on ${system}` };
+  const app = userAgent?.includes(EXTENSION_TAG)
+    ? `${browser} extension`
+    : browser;
+  return { kind: kindOf(userAgent ?? ""), label: `${app} on ${system}` };
 };

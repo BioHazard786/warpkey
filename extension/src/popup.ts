@@ -1,5 +1,6 @@
 /// <reference types="chrome" />
-import { api, getSession, reveal, totpCode } from "./api";
+import { AVATAR_COLORS } from "../../src/lib/avatar-colors";
+import { ALL_SITES, api, getSession, reveal, totpCode } from "./api";
 import type { Project, SearchCredential } from "./api";
 import { pageLogin } from "./page";
 import { hostOf, siteMatches } from "./site";
@@ -22,6 +23,53 @@ const el = <K extends keyof HTMLElementTagNameMap>(
 };
 
 const status = el("p", { className: "status", role: "status" });
+
+/** Pixel wordmark with the live dot; the open site, if any, on the right. */
+const bar = (site?: string | null) =>
+  el(
+    "header",
+    { className: "bar" },
+    el(
+      "span",
+      { className: "wordmark" },
+      el("span", { ariaHidden: "true", className: "dot" }),
+      "warpkey"
+    ),
+    el("span", { className: "site" }, site ?? "")
+  );
+
+/** Mono caps label over a hairline, with a count on the right. */
+const section = (title: string, count: number, body: Node) =>
+  el(
+    "section",
+    { className: "section" },
+    el(
+      "div",
+      { className: "marker" },
+      el("span", {}, title),
+      el("span", {}, String(count))
+    ),
+    body
+  );
+
+const dashed = (...children: (Node | string)[]) =>
+  el("div", { className: "dashed" }, ...children);
+
+/** A project's marble tile: two palette colours picked from its id, like the web app's avatars. */
+const tile = (projectId: string) => {
+  let hash = 0;
+  for (const ch of projectId) {
+    hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) % 1_000_003;
+  }
+  const n = AVATAR_COLORS.length;
+  const first = hash % n;
+  // Never the same colour twice, so every tile shows a swirl.
+  const second = (first + 1 + (Math.floor(hash / n) % (n - 1))) % n;
+  const [a, b] = [AVATAR_COLORS[first], AVATAR_COLORS[second]];
+  const node = el("span", { ariaHidden: "true", className: "tile" });
+  node.style.background = `radial-gradient(circle at 30% 25%, ${b} 0 30%, transparent 62%), radial-gradient(circle at 80% 85%, ${b} 0 18%, transparent 55%), ${a}`;
+  return node;
+};
 
 const say = (text: string, tone: "error" | "info" = "info") => {
   status.textContent = text;
@@ -93,38 +141,43 @@ const row = (tab: chrome.tabs.Tab, c: SearchCredential, matches: boolean) => {
   const actions = el("div", { className: "actions" });
   if (matches) {
     actions.append(
-      el("button", { onclick: guarded(() => fill(tab, c)) }, "Fill")
+      el(
+        "button",
+        { className: "primary", onclick: guarded(() => fill(tab, c)) },
+        "Fill"
+      )
     );
   }
   if (c.username) {
     const { username } = c;
     actions.append(
-      el(
-        "button",
-        { onclick: guarded(() => copy(username, "Username", false)) },
-        "User"
-      )
+      el("button", {
+        ariaLabel: "Copy username",
+        className: "ghost icon user",
+        onclick: guarded(() => copy(username, "Username", false)),
+        title: "Copy username",
+      })
     );
   }
   actions.append(
-    el(
-      "button",
-      {
-        onclick: guarded(async () => {
-          const { password } = await reveal(c.id);
-          if (!password) {
-            throw new Error("This credential has no password saved.");
-          }
-          await copy(password, "Password", true);
-        }),
-      },
-      "Password"
-    )
+    el("button", {
+      ariaLabel: "Copy password",
+      className: "ghost icon key",
+      onclick: guarded(async () => {
+        const { password } = await reveal(c.id);
+        if (!password) {
+          throw new Error("This credential has no password saved.");
+        }
+        await copy(password, "Password", true);
+      }),
+      title: "Copy password",
+    })
   );
   const meta = [c.username, c.projectName].filter(Boolean).join(" · ");
   return el(
     "li",
-    { className: matches ? "row match" : "row" },
+    { className: "row" },
+    tile(c.projectId),
     el(
       "div",
       { className: "info" },
@@ -171,11 +224,21 @@ const saveForm = async (tab: chrome.tabs.Tab) => {
     "form",
     { className: "stack" },
     el("h1", {}, "Save this login"),
+    el("p", { className: "lede" }, "The password is taken from the page."),
     el("label", {}, "Title", title),
     el("label", {}, "Username", username),
     el("label", {}, "Project", project),
     el("button", { className: "primary", type: "submit" }, "Save to Warpkey"),
-    status
+    status,
+    el(
+      "footer",
+      {},
+      el(
+        "button",
+        { className: "ghost", onclick: () => show(), type: "button" },
+        "Back"
+      )
+    )
   );
   const save = guarded(async () => {
     await api(`projects/${project.value}/credentials`, {
@@ -193,7 +256,7 @@ const saveForm = async (tab: chrome.tabs.Tab) => {
     e.preventDefault();
     save();
   });
-  app.replaceChildren(form);
+  app.replaceChildren(bar(url.hostname), form);
 };
 
 const signOut = async () => {
@@ -202,29 +265,62 @@ const signOut = async () => {
   if (session) {
     // Best effort: the token stops working on the server too.
     await fetch(`${session.server}/api/auth/sign-out`, {
+      credentials: "omit",
       headers: { authorization: `Bearer ${session.token}` },
       method: "POST",
     }).catch(() => null);
   }
 };
 
+/** Opt-in, because the field icon needs to run on every site: on exactly while that access is granted. */
+const fieldIconSwitch = async () => {
+  const box = el("input", {
+    checked: await chrome.permissions.contains({ origins: ALL_SITES }),
+    type: "checkbox",
+  });
+  box.addEventListener(
+    "change",
+    guarded(async () => {
+      // Straight from the click: the browser only allows the request then.
+      const on = box.checked
+        ? await chrome.permissions.request({ origins: ALL_SITES })
+        : !(await chrome.permissions.remove({ origins: ALL_SITES }));
+      box.checked = on;
+      say(on ? "On. Reload open tabs to see it." : "Off.");
+    })
+  );
+  return el(
+    "label",
+    { className: "switch" },
+    box,
+    "Show the Warpkey icon in login fields"
+  );
+};
+
 const vault = async () => {
   const tab = await activeTab();
   const search = el("input", {
+    ariaLabel: "Search credentials",
     autofocus: true,
     placeholder: "Search credentials",
     type: "search",
   });
-  const list = el("ul", { className: "list" });
+  const results = el("div", { className: "scroll" });
   app.replaceChildren(
-    search,
-    list,
+    bar(hostOf(tab?.url ?? null)),
+    el("label", { className: "search" }, search),
+    results,
+    await fieldIconSwitch(),
     status,
     el(
       "footer",
       {},
       el("button", { onclick: guarded(() => saveForm(tab)) }, "Save login"),
-      el("button", { onclick: guarded(signOut) }, "Sign out")
+      el(
+        "button",
+        { className: "ghost", onclick: guarded(signOut) },
+        "Sign out"
+      )
     )
   );
 
@@ -249,11 +345,28 @@ const vault = async () => {
         )
       )
       .slice(0, MAX_ROWS);
-    list.replaceChildren(
-      ...shown.map(({ c, matches }) => row(tab, c, matches))
+    const here = shown.filter(({ matches }) => matches);
+    const rest = shown.filter(({ matches }) => !matches);
+    const group = (title: string, items: typeof shown) =>
+      section(
+        title,
+        items.length,
+        el(
+          "ul",
+          { className: "list" },
+          ...items.map(({ c, matches }) => row(tab, c, matches))
+        )
+      );
+    results.replaceChildren(
+      ...(here.length > 0 ? [group("This site", here)] : []),
+      ...(rest.length > 0
+        ? [group(here.length > 0 ? "Everything else" : "Vault", rest)]
+        : [])
     );
     if (shown.length === 0) {
-      say(query ? "Nothing matches." : "No credentials yet.");
+      results.replaceChildren(
+        dashed(query ? "Nothing matches." : "No credentials yet.")
+      );
     }
   };
   search.addEventListener("input", render);
@@ -275,8 +388,9 @@ const signInForm = async () => {
   const form = el(
     "form",
     { className: "stack" },
-    el("h1", {}, "Sign in to Warpkey"),
-    el("label", {}, "Your Warpkey address", address),
+    el("h1", {}, "Sign in"),
+    el("p", { className: "lede" }, "You approve it in a tab from your vault."),
+    el("label", {}, "Warpkey address", address),
     el("button", { className: "primary", type: "submit" }, "Sign in"),
     status
   );
@@ -300,13 +414,19 @@ const signInForm = async () => {
     await chrome.storage.local.set({ lastServer: origin });
     await chrome.runtime.sendMessage({ server: origin, type: "sign-in" });
   });
-  app.replaceChildren(form);
+  app.replaceChildren(bar(), form);
 
   if (pending?.error) {
     say(pending.error, "error");
   } else if (pending?.userCode) {
     const code = `${pending.userCode.slice(0, 4)}-${pending.userCode.slice(4)}`;
-    say(`Approve code ${code} in the tab that opened.`);
+    form.after(
+      dashed(
+        el("span", { className: "marker-text" }, "Approve this code"),
+        el("span", { className: "code" }, code),
+        "in the tab that opened."
+      )
+    );
   }
 };
 

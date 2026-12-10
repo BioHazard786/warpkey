@@ -24,6 +24,14 @@ describe(siteMatches, () => {
     expect(siteMatches("https://example.com/", null)).toBeFalsy();
   });
 
+  it("refuses an http page unless the login was saved for http", () => {
+    expect(siteMatches("http://example.com/", "example.com")).toBeFalsy();
+    expect(
+      siteMatches("http://example.com/", "https://example.com")
+    ).toBeFalsy();
+    expect(siteMatches("http://router.lan/", "http://router.lan")).toBeTruthy();
+  });
+
   it("reads bare hosts and ignores what isn't an address", () => {
     expect(hostOf("panel.acme.io:8443/admin")).toBe("panel.acme.io");
     expect(hostOf("ssh://deploy@host")).toBeNull();

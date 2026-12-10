@@ -2,6 +2,9 @@
 
 export const CLIENT_ID = "warpkey-extension";
 
+/** What the login-field icon needs: every page, asked for only when someone turns it on. */
+export const ALL_SITES = ["https://*/*", "http://*/*"];
+
 export interface Session {
   server: string;
   token: string;
@@ -51,6 +54,8 @@ export const api = async <T>(path: string, body?: object): Promise<T> => {
   }
   const response = await fetch(`${session.server}/api/v1/${path}`, {
     body: body ? JSON.stringify(body) : undefined,
+    // Only the bearer token speaks for us, never the browser's web session.
+    credentials: "omit",
     headers: {
       authorization: `Bearer ${session.token}`,
       "content-type": "application/json",
