@@ -10,10 +10,10 @@ plugins {
 val signing = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
 
 android {
-  namespace = "dev.warpkey"
+  namespace = "com.biohazard786.warpkey"
   compileSdk { version = release(37) { minorApiLevel = 2 } }
   defaultConfig {
-    applicationId = "com.biohazard786.warpkey" // namespace stays dev.warpkey: it only names the Kotlin packages
+    applicationId = "com.biohazard786.warpkey"
     // Android 11: the first release where one Keystore key can accept biometrics or the screen lock.
     minSdk = 30
     targetSdk = 37
