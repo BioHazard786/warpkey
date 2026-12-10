@@ -10,6 +10,7 @@ const LABELS: Record<string, string> = {
   "access.credential.revoke": "revoked credential access",
   "access.project.remove": "removed a project member",
   "access.project.set": "changed project access",
+  "auth.device_sign_in": "signed in on a device",
   "credential.create": "created a credential",
   "credential.delete": "deleted a credential",
   "credential.download": "downloaded a file",
@@ -29,6 +30,7 @@ const LABELS: Record<string, string> = {
   "project.create": "created the project",
   "project.unarchive": "restored the project",
   "project.update": "edited the project",
+  "settings.update": "changed workspace settings",
 };
 
 /** A project's history on the family timeline rail, newest first. */

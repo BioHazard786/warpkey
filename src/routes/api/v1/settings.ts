@@ -11,8 +11,9 @@ export const Route = createFileRoute("/api/v1/settings")({
   server: {
     handlers: {
       GET: apiRoute(z.object({}), async () => {
-        const { membersCanCreateProjects } = await getSettings(db);
-        return { membersCanCreateProjects };
+        const { membersCanCreateProjects, requireStrongAuth } =
+          await getSettings(db);
+        return { membersCanCreateProjects, requireStrongAuth };
       }),
       PATCH: apiRoute(settingsSchema, ({ actor, data }) =>
         updateSettings(db, actor, data)
