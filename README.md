@@ -1,116 +1,73 @@
 # Warpkey
 
-An open-source, self-hosted credential vault for small agencies. Group client logins, API keys, SSH keys and notes by project, share them with exactly the people who need them, and keep an audit trail of every reveal.
+A password manager for agencies, minus the per-seat invoice. Client logins, API keys, SSH keys and notes, grouped by project, shared with exactly the people who need them, and every reveal written down. Self-hosted on Cloudflare Workers and D1, which a small team fits inside the free tier of.
 
-Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, and runs entirely on Cloudflare (Workers + D1). **No email service required**: admins invite people with one-time links they paste into Slack or WhatsApp.
+## Get it
 
-## Features
+| Where | How |
+| --- | --- |
+| **Server** | Your own Cloudflare account, in about five minutes: [DEPLOY.md](DEPLOY.md). There is no public instance. It's your clients' passwords, not mine. |
+| **Web** | Whatever domain you deployed to. Nothing to install. |
+| **Extension** | Chrome, Edge, Brave, Arc and Firefox 128+. Build it from [extension/](extension/README.md) until the store listings land. |
+| **Android** | Android 11+. Build it from [android/](android/README.md). Autofills logins in other apps and browsers too. |
 
-- **Projects**, listed by client, with **per-person access**: owner / admin / member workspace roles, plus viewer / editor / manager roles per project.
-- **Share a single credential** with someone without giving them the whole project.
-- **Time-bound access** for contractors: give project or credential access an end date and it stops by itself (checked on every request, cleaned up and audited hourly).
-- **Secret requests**: send a client a one-time link and they fill in the login themselves. It lands encrypted in the project, so it never sits in a chat history.
-- **One-time share links** for people outside the team (clients): encrypted in the browser, the key lives only in the link's `#fragment`, and the link expires after 5 minutes to 7 days or 1 to 10 views. Add a **PIN** sent separately (a leaked link alone decrypts nothing; 5 wrong tries delete it), or **hand over a whole project** to a client in one link, with a CSV download.
-- **⌘K command palette** to jump to any project or credential you can access.
-- **Workspace settings** (name, whether members may create projects) and light/dark/system theme.
-- **Envelope encryption** (AES-256-GCM, per-credential data key, key-encryption key from a Worker secret). Secrets are never returned by list endpoints, only by an explicit, **audited** reveal.
-- **SSH tooling**: generate an Ed25519 deploy key in the browser (OpenSSH format, public key kept alongside), and copy a ready `~/.ssh/config` block for every server in a project.
-- Credential types: login, API key, database, server, SSH, environment, note. Attach small files (SSH keys, `.pem`, service-account JSON), up to 64KB each.
-- Built-in **authenticator codes** (TOTP). The secret stays on the server; the browser only ever sees the current 6-digit code.
-- **Version history** showing which fields changed, an audited view of any old version, and one-click restore. Password generator, clipboard auto-clear (30s).
-- **Audit log** of reveals, downloads, edits, access changes and member actions.
-- **Blast radius**: for any person, see every credential they revealed and whether it has changed since. Flag the exposed ones for rotation in one click, workspace-wide or per project.
-- **Offboarding** revokes all access and flags every credential that person ever revealed for rotation. `rotate-by` dates flag credentials automatically (daily cron).
-- Sign-up is **invite-only**. Invite token + password, optionally GitHub / Google. Admins can also issue password-reset links.
-- **Passkeys** and **authenticator-app two-factor** (with backup codes). The owner can require everyone to set up one of the two before opening the vault. Only password sign-in asks for the code; GitHub and Google sign-ins don't. Passkeys are tied to the domain in `BETTER_AUTH_URL`.
-- **CSV import** from Bitwarden, 1Password, browser exports or a plain spreadsheet.
-- Strict nonce-based **Content-Security-Policy** plus `X-Frame-Options`, `Referrer-Policy` and `nosniff` on every response.
+## Use it
 
-## Deploy to Cloudflare
+**Set up.** Open `/setup` on your deployment. The first account becomes the owner and the page locks itself behind you.
 
-You need a Cloudflare account, [Bun](https://bun.sh) and `wrangler` (installed as a dev dependency).
+**Invite people.** No email service, on purpose. Members → Invite gives you a one-time link; paste it into Slack or WhatsApp like everything else at an agency.
+
+**Make a project per client**, add credentials, and give each person a role on it: viewer, editor or manager. Someone needs one login and not the whole client? Share just that credential. A contractor for two weeks? Give the access an end date and it stops by itself.
+
+**Need a login from the client?** Send a secret request. They fill in a one-time link, and it lands encrypted in the project instead of in your chat history forever.
+
+**Sending one to someone outside the team?** A one-time share link, encrypted in the browser, key in the `#fragment`, gone after 5 minutes to 7 days or 1 to 10 views. Add a PIN sent separately and a leaked link decrypts nothing. Project wrapped up? Hand the whole thing over in one link, CSV included.
+
+**Find anything** with ⌘K.
+
+## Why trust it
+
+- **Every reveal is audited.** Lists never carry secrets; only an explicit reveal does, and it hits the audit log _before_ the secret leaves the server. The web, the extension and the app all go through the same door.
+- **Blast radius.** Pick a person and see every credential they've ever revealed, and whether it changed since. Flag the lot for rotation in one click.
+- **Offboarding that means it.** Removing someone revokes everything and flags what they saw for rotation. `rotate-by` dates flag the rest on schedule.
+- **Envelope encryption.** AES-256-GCM, a data key per credential, wrapped by a key that lives in a Worker secret, not the database.
+- **Invite-only.** Sign-up needs a valid invite for that exact email, GitHub and Google included. Knowing someone's address gets you nothing.
+- **Passkeys and two-factor**, which the owner can make mandatory.
+- **2FA codes built in.** The TOTP secret stays on the server; browsers only see the current 6 digits.
+- **Fill only where it belongs.** The extension fills a login on its own host or subdomains, so a look-alike domain never gets a password.
+- **Strict nonce-based CSP** and the usual headers on every response.
+
+The fine print: encryption is server-side. A leaked database or backup is ciphertext. Someone who owns your Cloudflare account _and_ `ENCRYPTION_KEYS` can read everything, and so can a compromised Worker. If you need zero-knowledge, this isn't that tool, and it won't pretend to be.
+
+## Also in the box
+
+SSH deploy keys generated in the browser (Ed25519, OpenSSH format) and a ready `~/.ssh/config` block for every server in a project. Credential types for logins, API keys, databases, servers, SSH, environments and notes, with small attachments up to 64 KB. Version history that shows what changed, with restore. A password generator, clipboard auto-clear after 30 seconds, CSV import from Bitwarden, 1Password or a spreadsheet, and dark mode, obviously.
+
+## Things it won't do
+
+- Zero-knowledge. See the fine print.
+- Email. Invites and password resets are links you hand over yourself.
+- Rotate the encryption key from a button. Multiple key versions decrypt fine and the re-wrap is implemented and tested, but there's no admin action to run it over every row yet.
+- Recover a lost authenticator. A reset link changes the password; two-factor and passkeys stay.
+- Files bigger than 64 KB. It's a vault, not a Dropbox.
+
+## Hack on it
 
 ```bash
 bun install
-bunx wrangler login
-
-# 1. Secrets (the first deploy creates the worker and D1 database automatically)
-openssl rand -base64 32 | bunx wrangler secret put BETTER_AUTH_SECRET
-echo "https://warpkey.your-domain.com" | bunx wrangler secret put BETTER_AUTH_URL
-echo "1:$(openssl rand -base64 32)" | bunx wrangler secret put ENCRYPTION_KEYS
-
-# 2. Build, deploy (provisions D1 on first run), apply the schema
-bun run deploy
-```
-
-Then open your deployment and finish **/setup** straight away: the first account becomes the owner, and the page locks itself afterwards. To prevent anyone else from racing you, set `SETUP_TOKEN` as a secret first; setup will then ask for it.
-
-### Deploy from the Cloudflare dashboard (Workers Builds)
-
-`wrangler.jsonc` deliberately has no `database_id`: Wrangler creates the D1 database in your account on the first deploy and finds it by name afterwards.
-
-1. Connect the repo (Workers & Pages → Create → Import a repository). Keep the worker name `warpkey`, or change `name` in `wrangler.jsonc` to match.
-2. Build command `bun run build`, deploy command `bunx wrangler deploy && bunx wrangler d1 migrations apply DB --remote`.
-3. Add `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `ENCRYPTION_KEYS` under Settings → Variables and Secrets.
-
-> **Back up `ENCRYPTION_KEYS`.** If it is lost, every stored secret is unrecoverable.
-
-### Optional: GitHub / Google sign-in
-
-Set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` and/or `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` as secrets. The OAuth callback URL is `https://<your-domain>/api/auth/callback/github` (or `/google`). OAuth does **not** open sign-up: a person still needs a valid invite for that email.
-
-### Optional: Android app
-
-The app in [android/](android/README.md) needs no configuration for password sign-in or "Approve from web". For passkeys, set `ANDROID_APP_CERT_SHA256` to the SHA-256 fingerprint of the certificate that signs your APK (`keytool -list -v -keystore <file>`); the server then publishes `/.well-known/assetlinks.json`. For Google sign-in, also create an Android OAuth client (package `com.biohazard786.warpkey`, the certificate's SHA-1) in the same Google Cloud project.
-
-### Optional: browser extension
-
-The extension in [extension/](extension/README.md) works with any Warpkey server with no extra configuration. Build it with `bun run build:extension` and load it in Chrome, Edge, Brave or Firefox.
-
-## Local development
-
-```bash
 cp .dev.vars.example .dev.vars   # fill in the three required values
 bun run db:migrate:local
 bun run dev                      # http://localhost:3000
 ```
 
-To wipe all local data (accounts, projects, credentials), stop the dev server and run `rm -rf .wrangler/state`, then `bun run db:migrate:local` and visit `/setup` again. `.dev.vars` is untouched.
+Start over with `rm -rf .wrangler/state`, migrate again and revisit `/setup`. `.dev.vars` survives.
 
-| Script | Purpose |
-| --- | --- |
-| `bun run test` | Vitest against a real local D1 (miniflare) |
-| `bun run check` / `fix` | Ultracite (oxlint + oxfmt) |
-| `bun run typecheck` | `tsc --noEmit` |
-| `bun run db:generate` | New Drizzle migration after editing `src/db/schema.ts` |
-| `bun run auth:generate` | Regenerate `src/db/auth-schema.ts` after changing Better Auth plugins |
-| `bun run cf-typegen` | Regenerate Worker types after editing `wrangler.jsonc` |
+`src/server/domain/` holds every business rule as plain functions taking `db`, tested against a real local D1 · `src/server/functions/` thin server functions: auth, zod, a domain call · `src/server/crypto.ts` WebCrypto only · `src/routes/` file-based routes, data from loaders · `extension/` · `android/`.
 
-## How it works
+Tests first, then `bun run test && bun run check && bun run typecheck`. After editing `src/db/schema.ts` run `bun run db:generate`; after changing Better Auth plugins, `bun run auth:generate`; after editing `wrangler.jsonc`, `bun run cf-typegen`.
 
-```
-src/db/                 Drizzle schema (D1/SQLite) + Better Auth tables
-src/server/domain/      All business rules: plain functions taking `db`, fully unit-tested
-src/server/functions/   Thin TanStack server functions: auth, zod validation, then a domain call
-src/server/crypto.ts    Envelope encryption (WebCrypto only)
-src/routes/             File-based routes; data comes from route loaders (no client cache)
-```
+**Access model**, in one paragraph: owners and admins manage everything; everyone else gets exactly their project role. A grant on one credential shows that credential and nothing else. No access means the item doesn't exist: the API says "not found", not "forbidden".
 
-**Access model.** Effective permission on a project is: owners and admins manage everything; everyone else gets exactly their project role. A direct grant on one credential gives that person access to _only that credential_. With no access, an item does not appear at all (the API answers "not found", not "forbidden").
+## Credits
 
-**Sign-up gate.** Better Auth's database hook rejects any new user that doesn't present a valid invite token (header or short-lived cookie for OAuth) for that exact email. Knowing an invited email address is not enough.
-
-## Security model: please read
-
-Encryption is **server-side**. Secrets are encrypted at rest in D1 and decrypted by the Worker on an authorised, audited reveal. This protects against database leaks, backups and read-only DB access. It does **not** protect against someone who controls your Cloudflare account _and_ the `ENCRYPTION_KEYS` secret, or against a compromised Worker. If you need zero-knowledge storage, this is not that tool.
-
-Other things worth knowing: revealed secrets live only in component state for one minute and never enter the router cache; reveals, downloads and TOTP views are written to the audit log _before_ the secret is returned.
-
-## Not built yet
-
-- Key rotation tooling (re-wrapping stored data keys under a new `ENCRYPTION_KEYS` version). Decryption already supports multiple key versions and `rewrapDek` is implemented and tested, but there is no admin action to run it across all rows.
-- Account recovery for a lost authenticator: a reset link changes the password but does not remove two-factor or passkeys.
-
-## Contributing
-
-Tests come first: write a failing test, make it pass, then run `bun run test && bun run check && bun run typecheck`. Keep business rules in `src/server/domain/` so they can be tested against a real D1 without a browser. Use the `@/` import alias only. UI is shadcn (Base UI) with minimal custom styling.
+Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, running on Cloudflare Workers and D1. Built because a shared spreadsheet is not a password manager, no matter how many tabs it has.
