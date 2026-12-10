@@ -7,12 +7,22 @@ export const fileToBase64 = async (file: File): Promise<string> => {
   return btoa(binary);
 };
 
-export const downloadBase64 = (name: string, mime: string, data: string) => {
-  const bytes = Uint8Array.from(atob(data), (c) => c.codePointAt(0) ?? 0);
-  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+const download = (name: string, blob: Blob) => {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
   a.click();
   URL.revokeObjectURL(url);
 };
+
+export const downloadBase64 = (name: string, mime: string, data: string) =>
+  download(
+    name,
+    new Blob([Uint8Array.from(atob(data), (c) => c.codePointAt(0) ?? 0)], {
+      type: mime,
+    })
+  );
+
+export const downloadText = (name: string, mime: string, text: string) =>
+  download(name, new Blob([text], { type: mime }));

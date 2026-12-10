@@ -10,7 +10,7 @@ Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, and runs entirely o
 - **Share a single credential** with someone without giving them the whole project.
 - **Time-bound access** for contractors: give project or credential access an end date and it stops by itself (checked on every request, cleaned up and audited hourly).
 - **Secret requests**: send a client a one-time link and they fill in the login themselves. It lands encrypted in the project, so it never sits in a chat history.
-- **One-time share links** for people outside the team (clients): encrypted in the browser, the key lives only in the link's `#fragment`, and the link expires after 5 minutes to 7 days or 1 to 10 views.
+- **One-time share links** for people outside the team (clients): encrypted in the browser, the key lives only in the link's `#fragment`, and the link expires after 5 minutes to 7 days or 1 to 10 views. Add a **PIN** sent separately (a leaked link alone decrypts nothing; 5 wrong tries delete it), or **hand over a whole project** to a client in one link, with a CSV download.
 - **⌘K command palette** to jump to any project or credential you can access.
 - **Workspace settings** (name, whether members may create projects) and light/dark/system theme.
 - **Envelope encryption** (AES-256-GCM, per-credential data key, key-encryption key from a Worker secret). Secrets are never returned by list endpoints, only by an explicit, **audited** reveal.

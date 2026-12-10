@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decryptShare, encryptShare } from "./share-crypto";
+import { decryptShare, encryptShare, pinProofFor } from "./share-crypto";
 import { formatShareText } from "./share-text";
 import vector from "./share-vector.json";
 
@@ -50,5 +50,40 @@ describe("share crypto", () => {
   it("rejects a malformed key", async () => {
     const { key: _key, ...blob } = await encryptShare("secret");
     await expect(decryptShare(blob, "short")).rejects.toThrow(/./u);
+  });
+
+  describe("with a PIN", () => {
+    it("matches the shared PIN vector", async () => {
+      const { pinned } = vector;
+      await expect(
+        pinProofFor(pinned.key, pinned.pin, pinned.pinSalt)
+      ).resolves.toBe(pinned.pinProof);
+      await expect(
+        decryptShare(pinned, pinned.key, {
+          pin: pinned.pin,
+          pinSalt: pinned.pinSalt,
+        })
+      ).resolves.toBe(vector.plaintext);
+    });
+
+    it("needs both the link's key and the PIN", async () => {
+      const { key, pinProof, pinSalt, ...blob } = await encryptShare(
+        "secret",
+        "4821"
+      );
+      await expect(pinProofFor(key, "4821", pinSalt ?? "")).resolves.toBe(
+        pinProof
+      );
+      await expect(
+        decryptShare(blob, key, { pin: "4821", pinSalt: pinSalt ?? "" })
+      ).resolves.toBe("secret");
+      await expect(decryptShare(blob, key)).rejects.toThrow(/./u);
+      await expect(
+        decryptShare(blob, key, { pin: "4822", pinSalt: pinSalt ?? "" })
+      ).rejects.toThrow(/./u);
+      await expect(pinProofFor(key, "4822", pinSalt ?? "")).resolves.not.toBe(
+        pinProof
+      );
+    });
   });
 });

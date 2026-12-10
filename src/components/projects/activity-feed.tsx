@@ -30,6 +30,7 @@ const LABELS: Record<string, string> = {
   "request.fulfilled": "a client sent a secret",
   "request.revoke": "cancelled a secret request",
   "share.create": "created a share link",
+  "share.pin_failed": "someone entered a wrong share PIN",
   "share.view": "opened a share link",
   "project.archive": "archived the project",
   "project.create": "created the project",

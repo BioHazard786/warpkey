@@ -11,7 +11,14 @@ import { makeKeyRing } from "@/test/keyring";
 import { createCredential, deleteCredential } from "./credentials";
 import { runMaintenance } from "./maintenance";
 import { offboardMember } from "./members";
-import { consumeShare, createShare, MAX_SHARE_VIEWS } from "./shares";
+import {
+  consumeShare,
+  createProjectShare,
+  createShare,
+  MAX_PIN_FAILURES,
+  MAX_SHARE_VIEWS,
+  shareInfo,
+} from "./shares";
 
 const blob = { ciphertext: "Y2lwaGVy", iv: "aXY=" };
 const TTL = 10 * 60_000;
@@ -178,5 +185,93 @@ describe("share links", () => {
       .where(eq(shareLink.id, id));
     const result = await runMaintenance(t.db);
     expect(result.sharesPurged).toBe(1);
+  });
+
+  describe("with a PIN", () => {
+    const pinned = { pinProof: "right-proof", pinSalt: "c2FsdA==" };
+
+    it("tells the page it needs a PIN without spending a view", async () => {
+      const { id } = await create(pinned);
+      await expect(shareInfo(t.db, id)).resolves.toStrictEqual({
+        kind: "credential",
+        pinSalt: pinned.pinSalt,
+      });
+      await expect(
+        consumeShare(t.db, id, new Date(), {}, pinned.pinProof)
+      ).resolves.toStrictEqual(blob);
+    });
+
+    it("doesn't count a wrong PIN as a view, and stores only a hash of the proof", async () => {
+      const { id } = await create({ ...pinned, maxViews: 1 });
+      await expect(
+        consumeShare(t.db, id, new Date(), {}, "wrong")
+      ).rejects.toMatchObject({ code: "INVALID_INPUT" });
+      const [row] = await t.db
+        .select()
+        .from(shareLink)
+        .where(eq(shareLink.id, id));
+      expect(row).toMatchObject({ pinFailures: 1, views: 0 });
+      expect(row?.pinProofHash).not.toBe(pinned.pinProof);
+      await expect(
+        consumeShare(t.db, id, new Date(), {}, pinned.pinProof)
+      ).resolves.toStrictEqual(blob);
+    });
+
+    it("deletes the link after too many wrong PINs", async () => {
+      const { id } = await create(pinned);
+      for (let i = 1; i < MAX_PIN_FAILURES; i += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- each guess must land before the next
+        await expect(consumeShare(t.db, id)).rejects.toMatchObject({
+          code: "INVALID_INPUT",
+        });
+      }
+      await expect(consumeShare(t.db, id)).rejects.toMatchObject({
+        code: "INVALID_LINK",
+      });
+      await expect(
+        consumeShare(t.db, id, new Date(), {}, pinned.pinProof)
+      ).rejects.toMatchObject({ code: "INVALID_LINK" });
+    });
+
+    it("refuses half a PIN", async () => {
+      await expect(create({ pinSalt: "c2FsdA==" })).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+      });
+    });
+  });
+
+  describe(createProjectShare, () => {
+    it("lets managers hand over a whole project, audited against the project", async () => {
+      const { id } = await createProjectShare(t.db, actor(), {
+        ...blob,
+        maxViews: 1,
+        projectId,
+        ttlMs: TTL,
+      });
+      await expect(shareInfo(t.db, id)).resolves.toMatchObject({
+        kind: "project",
+      });
+      await expect(consumeShare(t.db, id)).resolves.toStrictEqual(blob);
+      const events = await t.db
+        .select()
+        .from(auditLog)
+        .where(eq(auditLog.targetId, projectId));
+      expect(events.map((e) => e.action).toSorted()).toStrictEqual([
+        "share.create",
+        "share.view",
+      ]);
+    });
+
+    it("refuses editors", async () => {
+      const editor = await makeUser(t.db);
+      await addProjectMember(t.db, projectId, editor.id, "editor", owner.id);
+      await expect(
+        createProjectShare(
+          t.db,
+          { id: editor.id, role: "member" },
+          { ...blob, maxViews: 1, projectId, ttlMs: TTL }
+        )
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
   });
 });

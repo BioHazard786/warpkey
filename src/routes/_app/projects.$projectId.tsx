@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { AccessTab } from "@/components/projects/access-tab";
 import { ActivityFeed } from "@/components/projects/activity-feed";
+import { HandoverDialog } from "@/components/projects/handover-dialog";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { RequestDialog } from "@/components/projects/request-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +55,7 @@ const ProjectHeader = ({
   isManager,
   onAdd,
   onEdit,
+  onHandover,
   onImport,
   onRequest,
   onToggleArchive,
@@ -63,6 +65,7 @@ const ProjectHeader = ({
   isManager: boolean;
   onAdd: () => void;
   onEdit: () => void;
+  onHandover: () => void;
   onImport: () => void;
   onRequest: () => void;
   onToggleArchive: () => void;
@@ -76,6 +79,9 @@ const ProjectHeader = ({
             <>
               <Button onClick={onEdit} variant="outline">
                 Edit
+              </Button>
+              <Button onClick={onHandover} variant="outline">
+                Hand over
               </Button>
               <Button onClick={onToggleArchive} variant="outline">
                 {project.archivedAt ? "Restore" : "Archive"}
@@ -130,6 +136,7 @@ const ProjectPage = () => {
   const [importing, setImporting] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [requesting, setRequesting] = useState(false);
+  const [handingOver, setHandingOver] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CredentialMeta | undefined>();
@@ -171,6 +178,7 @@ const ProjectPage = () => {
         isManager={isManager}
         onAdd={() => openForm()}
         onEdit={() => setRenaming(true)}
+        onHandover={() => setHandingOver(true)}
         onImport={() => setImporting(true)}
         onRequest={() => setRequesting(true)}
         onToggleArchive={toggleArchive}
@@ -312,6 +320,14 @@ const ProjectPage = () => {
           onImported={refresh}
           onOpenChange={setImporting}
           projectId={project.id}
+        />
+      ) : null}
+      {handingOver ? (
+        <HandoverDialog
+          credentials={credentials}
+          onDone={refresh}
+          onOpenChange={setHandingOver}
+          project={project}
         />
       ) : null}
       {requesting ? (

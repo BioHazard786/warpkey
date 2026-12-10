@@ -88,6 +88,7 @@ private val ACTIONS =
     "request.fulfilled" to "a client sent a secret",
     "request.revoke" to "cancelled a secret request",
     "share.create" to "created a share link",
+    "share.pin_failed" to "entered a wrong share PIN",
     "share.view" to "opened a share link",
     "project.archive" to "archived a project",
     "project.create" to "created a project",

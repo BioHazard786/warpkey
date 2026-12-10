@@ -1,7 +1,10 @@
 /** Input schemas shared by the web's server functions and the /api/v1 routes. */
 import { z } from "zod";
 
-import { MAX_SHARE_CIPHERTEXT } from "@/lib/share-crypto";
+import {
+  MAX_BUNDLE_CIPHERTEXT,
+  MAX_SHARE_CIPHERTEXT,
+} from "@/lib/share-crypto";
 
 import {
   MAX_SHARE_TTL_MS,
@@ -34,12 +37,24 @@ export const grantCredentialSchema = z.object({
   userId: id,
 });
 
-export const createShareSchema = z.object({
-  ciphertext: z.string().min(1).max(MAX_SHARE_CIPHERTEXT),
-  credentialId: id,
+const shareBlob = {
   iv: z.string().min(1).max(64),
   maxViews: z.number().int().min(1).max(MAX_SHARE_VIEWS),
+  pinProof: z.string().min(1).max(100).optional(),
+  pinSalt: z.string().min(1).max(100).optional(),
   ttlMs: z.number().int().min(MIN_SHARE_TTL_MS).max(MAX_SHARE_TTL_MS),
+};
+
+export const createShareSchema = z.object({
+  ...shareBlob,
+  ciphertext: z.string().min(1).max(MAX_SHARE_CIPHERTEXT),
+  credentialId: id,
+});
+
+export const createProjectShareSchema = z.object({
+  ...shareBlob,
+  ciphertext: z.string().min(1).max(MAX_BUNDLE_CIPHERTEXT),
+  projectId: id,
 });
 
 const assignableRole = z.enum(["admin", "member"]);

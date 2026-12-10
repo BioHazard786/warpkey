@@ -18,5 +18,13 @@
   "plaintext": "Hosting\nURL: https://h.test\nUsername: me\nPassword: pässwörd 🔑\nPIN: 1234\nNotes:\nline one\nline two",
   "ciphertext": "jzMPNe8rhWYi+rVoxYB+eWvH9IXaWw6w+AbDqHcABAID75MWltjEf+iR8wa3HxwbN5WBqo3o2YwZruDjSadGfNPpWjtoJaaXZak3XVUtoIGVbOhGRzeT3+AD5yqdfmi4fXt7/eDHs9C3+IHyRgFPUlLTkJNp",
   "iv": "AYmMA+wMTCWhp2Fm",
-  "key": "y2L7Wzg3Ej11GJ9ElQd7Pbp9cQqUYaJpKD2O1UfrZk0"
+  "key": "y2L7Wzg3Ej11GJ9ElQd7Pbp9cQqUYaJpKD2O1UfrZk0",
+  "pinned": {
+    "ciphertext": "LZPRddLK/H2xqQy9FaJbUKWVIFEGzgSYak9Imz2/n9/TtVm4pdoRSgRHtZk0eMoaXkypGk0MxqdFFhvNpSDQaeVxqq/L6+SoBy37Jc061WovBnZOIaSHv22zeMgh2Co1W7Fs8oiuglenmj5B+kXINjngyG0a",
+    "iv": "JfDniUYG6HEKadDL",
+    "key": "ks-w_Rtfrz-A4T5NJYbIp0ZDdyElj51F24u1Obw9P_E",
+    "pin": "482916",
+    "pinProof": "7-I41q5YfW_b77G-XnSLKO5twtynGkkxgRKAei-0q_E",
+    "pinSalt": "2kb/dfpr2V9mTK8mXqIxwA=="
+  }
 }

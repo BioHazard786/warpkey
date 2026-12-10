@@ -12,7 +12,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -22,8 +28,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { notifyError } from "@/lib/errors";
-import { encryptShare, MAX_SHARE_CIPHERTEXT } from "@/lib/share-crypto";
+import {
+  encryptShare,
+  generatePin,
+  MAX_SHARE_CIPHERTEXT,
+  pinProblem,
+} from "@/lib/share-crypto";
 import { formatShareText } from "@/lib/share-text";
 import { createShareFn } from "@/server/functions/shares";
 import { revealCredentialFn } from "@/server/functions/vault";
@@ -74,6 +86,45 @@ export const Choice = ({
   </Field>
 );
 
+/** Null means no PIN. A PIN goes to the recipient another way, such as a call. */
+export const PinField = ({
+  onChange,
+  pin,
+}: {
+  onChange: (pin: string | null) => void;
+  pin: string | null;
+}) => (
+  <Field>
+    <div className="flex items-center justify-between gap-3">
+      <FieldLabel htmlFor="share-pin-switch">Require a PIN</FieldLabel>
+      <Switch
+        checked={pin !== null}
+        id="share-pin-switch"
+        onCheckedChange={(on) => onChange(on ? generatePin() : null)}
+      />
+    </div>
+    {pin === null ? (
+      <FieldDescription>
+        Anyone with the link can open it. Add a PIN for anything sensitive.
+      </FieldDescription>
+    ) : (
+      <>
+        <Input
+          aria-label="PIN"
+          autoComplete="off"
+          maxLength={32}
+          onChange={(e) => onChange(e.target.value)}
+          value={pin}
+        />
+        <FieldDescription>
+          Tell them the PIN by phone or in person, not next to the link. Five
+          wrong tries delete the link.
+        </FieldDescription>
+      </>
+    )}
+  </Field>
+);
+
 interface Props {
   credential: CredentialMeta;
   onOpenChange: (open: boolean) => void;
@@ -88,12 +139,19 @@ const ShareForm = ({ credential, onOpenChange }: Omit<Props, "open">) => {
   const [expiry, setExpiry] = useState(String(24 * HOUR_MS));
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
+  const [pin, setPin] = useState<string | null>(null);
 
   const share = async () => {
+    const problem = pinProblem(pin);
+    if (problem) {
+      notifyError(new Error(problem));
+      return;
+    }
     // Revealing is audited, then the browser encrypts; the server never sees the key.
     const secret = await reveal({ data: { credentialId: credential.id } });
     const { key, ...blob } = await encryptShare(
-      formatShareText(credential, secret)
+      formatShareText(credential, secret),
+      pin ?? undefined
     );
     if (blob.ciphertext.length > MAX_SHARE_CIPHERTEXT) {
       notifyError(new Error(TOO_LARGE_MESSAGE));
@@ -131,6 +189,7 @@ const ShareForm = ({ credential, onOpenChange }: Omit<Props, "open">) => {
       {link ? (
         <div className="flex min-w-0 flex-col gap-3">
           <CopyBlock label="Share link" value={link} />
+          {pin ? <CopyBlock label="PIN (send separately)" value={pin} /> : null}
           <Alert>
             <AlertDescription>
               Copy it now. The key isn&apos;t stored anywhere, so this link
@@ -152,6 +211,16 @@ const ShareForm = ({ credential, onOpenChange }: Omit<Props, "open">) => {
             label="Expires after"
             onChange={setExpiry}
             value={expiry}
+          />
+          <PinField
+            onChange={(next) => {
+              setPin(next);
+              // A PIN-protected link is for one person: burn it once read.
+              if (next !== null && pin === null) {
+                setViews("1");
+              }
+            }}
+            pin={pin}
           />
         </FieldGroup>
       )}

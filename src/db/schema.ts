@@ -60,6 +60,7 @@ export const authLink = sqliteTable(
  * One-time link to a secret the browser encrypted itself. The key lives only in
  * the URL fragment, so the server holds ciphertext it cannot read.
  * credentialId/projectId are for the audit trail only (no FKs, rows are short-lived).
+ * With a PIN, the key also needs the PIN, and the server only checks a proof of it.
  */
 export const shareLink = sqliteTable(
   "share_link",
@@ -68,11 +69,20 @@ export const shareLink = sqliteTable(
     createdBy: text("created_by")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    credentialId: text("credential_id").notNull(),
+    /** Null for a whole-project handover. */
+    credentialId: text("credential_id"),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     id: text("id").primaryKey(),
     iv: text("iv").notNull(),
+    kind: text("kind", { enum: ["credential", "project"] })
+      .notNull()
+      .default("credential"),
     maxViews: integer("max_views").notNull(),
+    /** Wrong PIN guesses so far; the link is deleted at the limit. */
+    pinFailures: integer("pin_failures").notNull().default(0),
+    /** SHA-256 of the browser's PIN proof. Null when the link has no PIN. */
+    pinProofHash: text("pin_proof_hash"),
+    pinSalt: text("pin_salt"),
     projectId: text("project_id").notNull(),
     views: integer("views").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" })

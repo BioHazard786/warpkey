@@ -52,3 +52,10 @@ export const parseCsv = (text: string): string[][] => {
   }
   return rows;
 };
+
+const quote = (value: string) =>
+  /[",\r\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+
+/** RFC 4180 text that parseCsv (and spreadsheets) read back cell for cell. */
+export const toCsv = (rows: string[][]): string =>
+  rows.map((row) => row.map(quote).join(",")).join("\r\n");
