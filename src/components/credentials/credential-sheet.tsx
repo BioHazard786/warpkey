@@ -36,7 +36,7 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace";
-import { TYPE_META } from "@/lib/credential-labels";
+import { SECRET_LABELS, TYPE_META } from "@/lib/credential-labels";
 import type { SecretPayload } from "@/lib/credential-types";
 import { notifyError, notifySuccess } from "@/lib/errors";
 import { downloadBase64 } from "@/lib/files";
@@ -45,6 +45,7 @@ import {
   downloadAttachmentFn,
   listVersionsFn,
   restoreVersionFn,
+  revealVersionFn,
   revealCredentialFn,
 } from "@/server/functions/vault";
 
@@ -63,6 +64,37 @@ interface Props {
 
 type Versions = Awaited<ReturnType<typeof listVersionsFn>>;
 
+const SECRET_FIELDS = [
+  "password",
+  "apiKey",
+  "totpSecret",
+  "privateKey",
+  "env",
+] as const;
+
+const CHANGE_LABELS: Record<string, string> = {
+  ...SECRET_LABELS,
+  attachments: "files",
+  fields: "custom fields",
+  notes: "notes",
+};
+
+const describeChange = (fields: string[] | null) =>
+  fields && fields.length > 0
+    ? `changed ${fields.map((f) => (CHANGE_LABELS[f] ?? f).toLowerCase()).join(", ")}`
+    : "replaced";
+
+const CustomFields = ({ fields }: { fields: SecretPayload["fields"] }) =>
+  (fields ?? []).map((f, i) =>
+    f.value.includes("\n") || f.value.length > 80 ? (
+      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- labels can repeat
+      <CopyBlock key={`${f.label}-${i}`} label={f.label} value={f.value} />
+    ) : (
+      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- labels can repeat
+      <SecretRow key={`${f.label}-${i}`} label={f.label} value={f.value} />
+    )
+  );
+
 const RevealedSecrets = ({
   credentialId,
   secret,
@@ -80,10 +112,28 @@ const RevealedSecrets = ({
       <CopyBlock label="Private key" value={secret.privateKey} />
     ) : null}
     {secret.env ? <CopyBlock label="Environment" value={secret.env} /> : null}
+    <CustomFields fields={secret.fields} />
     {secret.notes ? <CopyBlock label="Notes" value={secret.notes} /> : null}
     <p className="text-muted-foreground text-xs">
       Hidden again in a minute. This view was logged.
     </p>
+  </div>
+);
+
+/** An earlier version, read-only: its 2FA seed is shown as text, not a live code. */
+const VersionSecrets = ({ secret }: { secret: SecretPayload }) => (
+  <div className="bg-muted/40 flex flex-col gap-3 rounded-lg border p-3">
+    {SECRET_FIELDS.map((field) =>
+      secret[field] ? (
+        <SecretRow
+          key={field}
+          label={SECRET_LABELS[field]}
+          value={secret[field]}
+        />
+      ) : null
+    )}
+    <CustomFields fields={secret.fields} />
+    {secret.notes ? <CopyBlock label="Notes" value={secret.notes} /> : null}
   </div>
 );
 
@@ -122,9 +172,13 @@ const AttachmentList = ({
 
 const VersionList = ({
   onRestore,
+  onView,
+  peek,
   versions,
 }: {
   onRestore: (id: number) => void;
+  onView: (id: number) => void;
+  peek: { id: number; secret: SecretPayload } | null;
   versions: Versions;
 }) => (
   <div className="flex flex-col gap-2">
@@ -134,19 +188,33 @@ const VersionList = ({
     ) : (
       <Trace>
         {versions.map((v) => (
-          <div className="flex items-center justify-between gap-2" key={v.id}>
-            <TraceLine>
-              <TraceIcon>
-                <IconHistory />
-              </TraceIcon>
-              <TraceTitle>
-                <LocalTime date={v.createdAt} />
-              </TraceTitle>
-              <TraceDescription>replaced</TraceDescription>
-            </TraceLine>
-            <Button onClick={() => onRestore(v.id)} size="xs" variant="ghost">
-              Restore
-            </Button>
+          <div className="flex flex-col gap-2" key={v.id}>
+            <div className="flex items-center justify-between gap-2">
+              <TraceLine>
+                <TraceIcon>
+                  <IconHistory />
+                </TraceIcon>
+                <TraceTitle>
+                  <LocalTime date={v.createdAt} />
+                </TraceTitle>
+                <TraceDescription>
+                  {describeChange(v.changedFields)}
+                </TraceDescription>
+              </TraceLine>
+              <div className="flex shrink-0 gap-1">
+                <Button onClick={() => onView(v.id)} size="xs" variant="ghost">
+                  View
+                </Button>
+                <Button
+                  onClick={() => onRestore(v.id)}
+                  size="xs"
+                  variant="ghost"
+                >
+                  Restore
+                </Button>
+              </div>
+            </div>
+            {peek?.id === v.id ? <VersionSecrets secret={peek.secret} /> : null}
           </div>
         ))}
       </Trace>
@@ -173,6 +241,32 @@ const SheetBody = ({
   const download = useServerFn(downloadAttachmentFn);
   const loadVersions = useServerFn(listVersionsFn);
   const restore = useServerFn(restoreVersionFn);
+  const revealVersion = useServerFn(revealVersionFn);
+  const [peek, setPeek] = useState<{
+    id: number;
+    secret: SecretPayload;
+  } | null>(null);
+
+  // An old secret is still a secret: hide it again like the current one.
+  useEffect(() => {
+    if (!peek) {
+      return;
+    }
+    const timer = setTimeout(() => setPeek(null), REVEAL_TTL_MS);
+    return () => clearTimeout(timer);
+  }, [peek]);
+
+  const doView = (versionId: number) =>
+    attempt(async () => {
+      if (peek?.id === versionId) {
+        setPeek(null);
+        return;
+      }
+      setPeek({
+        id: versionId,
+        secret: await revealVersion({ data: { versionId } }),
+      });
+    });
 
   const [secret, setSecret] = useState<SecretPayload | null>(null);
   const [revealing, setRevealing] = useState(false);
@@ -223,6 +317,7 @@ const SheetBody = ({
       await restore({ data: { versionId } });
       notifySuccess("Version restored");
       setSecret(null);
+      setPeek(null);
       setVersions(
         await loadVersions({ data: { credentialId: credential.id } })
       );
@@ -289,7 +384,12 @@ const SheetBody = ({
           <AttachmentList credential={credential} onDownload={doDownload} />
         ) : null}
         {versions ? (
-          <VersionList onRestore={doRestore} versions={versions} />
+          <VersionList
+            onRestore={doRestore}
+            onView={doView}
+            peek={peek}
+            versions={versions}
+          />
         ) : null}
       </div>
     </>

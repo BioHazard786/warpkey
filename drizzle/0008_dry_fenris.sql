@@ -1,0 +1,1 @@
+ALTER TABLE `credential_version` ADD `changed_fields` text;

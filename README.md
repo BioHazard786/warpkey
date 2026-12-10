@@ -17,7 +17,7 @@ Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, and runs entirely o
 - **SSH tooling**: generate an Ed25519 deploy key in the browser (OpenSSH format, public key kept alongside), and copy a ready `~/.ssh/config` block for every server in a project.
 - Credential types: login, API key, database, server, SSH, environment, note. Attach small files (SSH keys, `.pem`, service-account JSON), up to 64KB each.
 - Built-in **authenticator codes** (TOTP). The secret stays on the server; the browser only ever sees the current 6-digit code.
-- **Version history** with restore, password generator, clipboard auto-clear (30s).
+- **Version history** showing which fields changed, an audited view of any old version, and one-click restore. Password generator, clipboard auto-clear (30s).
 - **Audit log** of reveals, downloads, edits, access changes and member actions.
 - **Blast radius**: for any person, see every credential they revealed and whether it has changed since. Flag the exposed ones for rotation in one click, workspace-wide or per project.
 - **Offboarding** revokes all access and flags every credential that person ever revealed for rotation. `rotate-by` dates flag credentials automatically (daily cron).

@@ -22,6 +22,7 @@ import {
   listCredentials,
   listVersions,
   restoreVersion,
+  revealVersion,
   revealCredential,
   updateCredential,
 } from "./credentials";
@@ -461,6 +462,38 @@ describe("credentials", () => {
       await restoreVersion(t.db, ring, actorOf(owner), version.id);
       const secret = await revealCredential(t.db, ring, actorOf(owner), id);
       expect(secret.password).toBe("original");
+    });
+
+    it("names the changed fields in the history, and lets editors view an old version, audited", async () => {
+      const { owner, p } = await setup();
+      const viewer = await makeUser(t.db, { role: "member" });
+      await addProjectMember(t.db, p.id, viewer.id, "viewer", owner.id);
+      const { id } = await createCredential(
+        t.db,
+        ring,
+        actorOf(owner),
+        p.id,
+        input({ secret: { notes: "n", password: "original" } })
+      );
+      await updateCredential(t.db, ring, actorOf(owner), id, {
+        secret: { notes: "n", password: "changed" },
+      });
+      const [version] = await listVersions(t.db, actorOf(owner), id);
+      expect(version?.changedFields).toStrictEqual(["password"]);
+
+      await expect(
+        revealVersion(t.db, ring, actorOf(owner), version?.id ?? 0)
+      ).resolves.toMatchObject({ password: "original" });
+      const reveals = await t.db
+        .select()
+        .from(auditLog)
+        .where(eq(auditLog.action, "credential.reveal"));
+      expect(reveals.map((r) => r.meta)).toStrictEqual([
+        { version: version?.id },
+      ]);
+      await expect(
+        revealVersion(t.db, ring, actorOf(viewer), version?.id ?? 0)
+      ).rejects.toThrow(ForbiddenError);
     });
 
     it("treats an unchanged secret sent back with an edit as no change to it", async () => {

@@ -212,6 +212,8 @@ export const credentialGrant = sqliteTable(
 export const credentialVersion = sqliteTable(
   "credential_version",
   {
+    /** Secret field names that the edit replacing this version changed; null on older rows. */
+    changedFields: text("changed_fields", { mode: "json" }).$type<string[]>(),
     ciphertext: text("ciphertext").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()

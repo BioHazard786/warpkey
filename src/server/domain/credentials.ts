@@ -130,6 +130,21 @@ export const newRow = async (
   };
 };
 
+/** Which secret fields differ, by name only: the history never shows values. */
+const changedSecretFields = (
+  before: SecretPayload,
+  after: SecretPayload
+): string[] => {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return [...keys]
+    .filter(
+      (k) =>
+        JSON.stringify(before[k as keyof SecretPayload]) !==
+        JSON.stringify(after[k as keyof SecretPayload])
+    )
+    .toSorted();
+};
+
 export const createCredential = async (
   db: Db,
   ring: KeyRing,
@@ -414,6 +429,7 @@ export const updateCredential = async (
   if (before && secret) {
     statements.push(
       db.insert(credentialVersion).values({
+        changedFields: changedSecretFields(before, secret),
         credentialId,
         editedBy: actor.id,
         ...blobOf(row),
@@ -459,6 +475,7 @@ export const listVersions = async (
   await assertCredentialPermission(db, actor, credentialId, "editor");
   return db
     .select({
+      changedFields: credentialVersion.changedFields,
       createdAt: credentialVersion.createdAt,
       editedBy: credentialVersion.editedBy,
       id: credentialVersion.id,
@@ -466,6 +483,41 @@ export const listVersions = async (
     .from(credentialVersion)
     .where(eq(credentialVersion.credentialId, credentialId))
     .orderBy(desc(credentialVersion.id));
+};
+
+/**
+ * Decrypts one earlier version, to look before restoring. Audited as a reveal
+ * of the credential, so it counts in the blast radius like any other.
+ */
+export const revealVersion = async (
+  db: Db,
+  ring: KeyRing,
+  actor: Actor,
+  versionId: number,
+  meta: RequestMeta = {}
+): Promise<SecretPayload> => {
+  const [version] = await db
+    .select()
+    .from(credentialVersion)
+    .where(eq(credentialVersion.id, versionId))
+    .limit(1);
+  if (!version) {
+    throw new NotFoundError("Version not found.");
+  }
+  await assertCredentialPermission(db, actor, version.credentialId, "editor");
+  const row = await loadRow(db, version.credentialId);
+  await auditInsert(db, {
+    action: "credential.reveal",
+    actorId: actor.id,
+    ip: meta.ip,
+    meta: { version: versionId },
+    projectId: row.projectId,
+    targetId: version.credentialId,
+    targetType: "credential",
+    userAgent: meta.userAgent,
+  });
+  const json = await decryptSecret(ring, blobOf(version), version.credentialId);
+  return parseOrThrow(secretPayloadSchema.safeParse(JSON.parse(json)));
 };
 
 export const restoreVersion = async (

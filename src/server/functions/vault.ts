@@ -26,6 +26,7 @@ import {
   listCredentials,
   listVersions,
   restoreVersion,
+  revealVersion,
   revealCredential,
   updateCredential,
 } from "@/server/domain/credentials";
@@ -195,6 +196,20 @@ export const restoreVersionFn = createServerFn({ method: "POST" })
     await restoreVersion(db, await getKeyRing(), context.actor, data.versionId);
     return { ok: true };
   });
+
+/** POST: it decrypts and writes an audit row. */
+export const revealVersionFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ versionId: z.number().int() }))
+  .handler(async ({ context, data }) =>
+    revealVersion(
+      db,
+      await getKeyRing(),
+      context.actor,
+      data.versionId,
+      requestMeta()
+    )
+  );
 
 // ── search ──────────────────────────────────────────────────────────────────
 /** Metadata only, for the ⌘K palette. Loaded once by the _app layout. */

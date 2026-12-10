@@ -55,6 +55,7 @@ import { Route as ApiV1ProjectsProjectIdCredentialsRouteImport } from './routes/
 import { Route as ApiV1ProjectsProjectIdRequestsRouteImport } from './routes/api/v1/projects/$projectId/requests'
 import { Route as ApiV1ProjectsProjectIdSharesRouteImport } from './routes/api/v1/projects/$projectId/shares'
 import { Route as ApiV1VersionsVersionIdRestoreRouteImport } from './routes/api/v1/versions/$versionId/restore'
+import { Route as ApiV1VersionsVersionIdRevealRouteImport } from './routes/api/v1/versions/$versionId/reveal'
 import { Route as ApiV1CredentialsCredentialIdAttachmentsFileIndexRouteImport } from './routes/api/v1/credentials/$credentialId/attachments/$fileIndex'
 import { Route as ApiV1CredentialsCredentialIdGrantsUserIdRouteImport } from './routes/api/v1/credentials/$credentialId/grants/$userId'
 import { Route as ApiV1ProjectsProjectIdMembersUserIdRouteImport } from './routes/api/v1/projects/$projectId/members/$userId'
@@ -304,6 +305,12 @@ const ApiV1VersionsVersionIdRestoreRoute =
     path: '/api/v1/versions/$versionId/restore',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1VersionsVersionIdRevealRoute =
+  ApiV1VersionsVersionIdRevealRouteImport.update({
+    id: '/api/v1/versions/$versionId/reveal',
+    path: '/api/v1/versions/$versionId/reveal',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1CredentialsCredentialIdAttachmentsFileIndexRoute =
   ApiV1CredentialsCredentialIdAttachmentsFileIndexRouteImport.update({
     id: '/api/v1/credentials/$credentialId/attachments/$fileIndex',
@@ -366,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$projectId/requests': typeof ApiV1ProjectsProjectIdRequestsRoute
   '/api/v1/projects/$projectId/shares': typeof ApiV1ProjectsProjectIdSharesRoute
   '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
+  '/api/v1/versions/$versionId/reveal': typeof ApiV1VersionsVersionIdRevealRoute
   '/api/v1/credentials/$credentialId/': typeof ApiV1CredentialsCredentialIdIndexRoute
   '/api/v1/members/$userId/': typeof ApiV1MembersUserIdIndexRoute
   '/api/v1/projects/$projectId/': typeof ApiV1ProjectsProjectIdIndexRoute
@@ -416,6 +424,7 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$projectId/requests': typeof ApiV1ProjectsProjectIdRequestsRoute
   '/api/v1/projects/$projectId/shares': typeof ApiV1ProjectsProjectIdSharesRoute
   '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
+  '/api/v1/versions/$versionId/reveal': typeof ApiV1VersionsVersionIdRevealRoute
   '/api/v1/credentials/$credentialId': typeof ApiV1CredentialsCredentialIdIndexRoute
   '/api/v1/members/$userId': typeof ApiV1MembersUserIdIndexRoute
   '/api/v1/projects/$projectId': typeof ApiV1ProjectsProjectIdIndexRoute
@@ -468,6 +477,7 @@ export interface FileRoutesById {
   '/api/v1/projects/$projectId/requests': typeof ApiV1ProjectsProjectIdRequestsRoute
   '/api/v1/projects/$projectId/shares': typeof ApiV1ProjectsProjectIdSharesRoute
   '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
+  '/api/v1/versions/$versionId/reveal': typeof ApiV1VersionsVersionIdRevealRoute
   '/api/v1/credentials/$credentialId/': typeof ApiV1CredentialsCredentialIdIndexRoute
   '/api/v1/members/$userId/': typeof ApiV1MembersUserIdIndexRoute
   '/api/v1/projects/$projectId/': typeof ApiV1ProjectsProjectIdIndexRoute
@@ -520,6 +530,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$projectId/requests'
     | '/api/v1/projects/$projectId/shares'
     | '/api/v1/versions/$versionId/restore'
+    | '/api/v1/versions/$versionId/reveal'
     | '/api/v1/credentials/$credentialId/'
     | '/api/v1/members/$userId/'
     | '/api/v1/projects/$projectId/'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$projectId/requests'
     | '/api/v1/projects/$projectId/shares'
     | '/api/v1/versions/$versionId/restore'
+    | '/api/v1/versions/$versionId/reveal'
     | '/api/v1/credentials/$credentialId'
     | '/api/v1/members/$userId'
     | '/api/v1/projects/$projectId'
@@ -621,6 +633,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$projectId/requests'
     | '/api/v1/projects/$projectId/shares'
     | '/api/v1/versions/$versionId/restore'
+    | '/api/v1/versions/$versionId/reveal'
     | '/api/v1/credentials/$credentialId/'
     | '/api/v1/members/$userId/'
     | '/api/v1/projects/$projectId/'
@@ -666,6 +679,7 @@ export interface RootRouteChildren {
   ApiV1ProjectsProjectIdRequestsRoute: typeof ApiV1ProjectsProjectIdRequestsRoute
   ApiV1ProjectsProjectIdSharesRoute: typeof ApiV1ProjectsProjectIdSharesRoute
   ApiV1VersionsVersionIdRestoreRoute: typeof ApiV1VersionsVersionIdRestoreRoute
+  ApiV1VersionsVersionIdRevealRoute: typeof ApiV1VersionsVersionIdRevealRoute
   ApiV1CredentialsCredentialIdIndexRoute: typeof ApiV1CredentialsCredentialIdIndexRoute
   ApiV1MembersUserIdIndexRoute: typeof ApiV1MembersUserIdIndexRoute
   ApiV1ProjectsProjectIdIndexRoute: typeof ApiV1ProjectsProjectIdIndexRoute
@@ -998,6 +1012,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1VersionsVersionIdRestoreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/versions/$versionId/reveal': {
+      id: '/api/v1/versions/$versionId/reveal'
+      path: '/api/v1/versions/$versionId/reveal'
+      fullPath: '/api/v1/versions/$versionId/reveal'
+      preLoaderRoute: typeof ApiV1VersionsVersionIdRevealRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/credentials/$credentialId/attachments/$fileIndex': {
       id: '/api/v1/credentials/$credentialId/attachments/$fileIndex'
       path: '/api/v1/credentials/$credentialId/attachments/$fileIndex'
@@ -1085,6 +1106,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1ProjectsProjectIdRequestsRoute: ApiV1ProjectsProjectIdRequestsRoute,
   ApiV1ProjectsProjectIdSharesRoute: ApiV1ProjectsProjectIdSharesRoute,
   ApiV1VersionsVersionIdRestoreRoute: ApiV1VersionsVersionIdRestoreRoute,
+  ApiV1VersionsVersionIdRevealRoute: ApiV1VersionsVersionIdRevealRoute,
   ApiV1CredentialsCredentialIdIndexRoute:
     ApiV1CredentialsCredentialIdIndexRoute,
   ApiV1MembersUserIdIndexRoute: ApiV1MembersUserIdIndexRoute,
