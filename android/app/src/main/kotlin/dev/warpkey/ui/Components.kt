@@ -1,8 +1,7 @@
 package dev.warpkey.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -24,9 +23,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CornerRounding
-import androidx.compose.foundation.shape.MorphPolygonShape
-import androidx.compose.foundation.shape.PolygonShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -59,11 +55,12 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -246,22 +243,17 @@ fun EmptyState(@DrawableRes icon: Int, title: String, text: String, modifier: Mo
     )
   }
 
-/** The app mark on a shape that breathes between a circle and a soft star. */
+/** The app mark on a slowly turning cookie shape. */
 @Composable
 fun HeroBadge(modifier: Modifier = Modifier) {
-  val morph by
+  val rotation by
     rememberInfiniteTransition(label = "badge")
-      .animateFloat(0f, 1f, infiniteRepeatable(tween(2_400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "morph")
-  // Progress is read at draw time, so the animation never recomposes.
-  val shape = remember {
-    MorphPolygonShape(
-      PolygonShape.circle(),
-      PolygonShape.star(numPoints = 12, innerRadiusRatio = 0.82f, outerRounding = CornerRounding.fraction(0.5f)),
-    ) {
-      morph
-    }
-  }
-  Box(modifier.size(112.dp).clip(shape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+      .animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "rotation")
+  val shape = MaterialShapes.Cookie12Sided.toShape()
+  val color = MaterialTheme.colorScheme.primaryContainer
+  Box(modifier.size(112.dp), contentAlignment = Alignment.Center) {
+    // Only the shape spins (in the draw phase, so nothing recomposes); the mark stays upright.
+    Box(Modifier.matchParentSize().graphicsLayer { rotationZ = rotation }.background(color, shape))
     Icon(
       painterResource(R.drawable.ic_launcher_foreground),
       contentDescription = null,
