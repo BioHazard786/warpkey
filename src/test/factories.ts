@@ -97,5 +97,9 @@ export const addProjectMember = (
   projectId: string,
   userId: string,
   role: "manager" | "editor" | "viewer",
-  grantedBy: string
-) => db.insert(projectMember).values({ grantedBy, projectId, role, userId });
+  grantedBy: string,
+  expiresAt: Date | null = null
+) =>
+  db
+    .insert(projectMember)
+    .values({ expiresAt, grantedBy, projectId, role, userId });

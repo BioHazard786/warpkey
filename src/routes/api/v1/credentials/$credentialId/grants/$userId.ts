@@ -25,7 +25,8 @@ export const Route = createFileRoute(
           actor,
           data.credentialId,
           data.userId,
-          data.permission
+          data.permission,
+          data.expiresAt
         )
       ),
     },

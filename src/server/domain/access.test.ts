@@ -79,6 +79,29 @@ describe("access model", () => {
       }
     );
 
+    it("ends time-bound membership at its expiry, before any cleanup runs", async () => {
+      const owner = await makeUser(t.db, { role: "owner" });
+      const m = await makeUser(t.db, { role: "member" });
+      const live = await makeProject(t.db, owner.id);
+      const ended = await makeProject(t.db, owner.id);
+      const soon = new Date(Date.now() + 60_000);
+      await addProjectMember(t.db, live.id, m.id, "editor", owner.id, soon);
+      await addProjectMember(
+        t.db,
+        ended.id,
+        m.id,
+        "editor",
+        owner.id,
+        new Date(Date.now() - 1000)
+      );
+      await expect(
+        getProjectPermission(t.db, actorOf(m), live.id)
+      ).resolves.toBe("editor");
+      await expect(
+        getProjectPermission(t.db, actorOf(m), ended.id)
+      ).resolves.toBeNull();
+    });
+
     it("denies a banned user even when they are a project member", async () => {
       const owner = await makeUser(t.db, { role: "owner" });
       const m = await makeUser(t.db, { banned: true, role: "member" });
@@ -91,6 +114,23 @@ describe("access model", () => {
   });
 
   describe(getCredentialPermission, () => {
+    it("ignores a direct grant once it has expired", async () => {
+      const owner = await makeUser(t.db, { role: "owner" });
+      const m = await makeUser(t.db, { role: "member" });
+      const p = await makeProject(t.db, owner.id);
+      const c = await insertCredential(p.id, owner.id);
+      await t.db.insert(credentialGrant).values({
+        credentialId: c,
+        expiresAt: new Date(Date.now() - 1000),
+        grantedBy: owner.id,
+        permission: "viewer",
+        userId: m.id,
+      });
+      await expect(
+        getCredentialPermission(t.db, actorOf(m), c)
+      ).resolves.toBeNull();
+    });
+
     it("inherits the project role", async () => {
       const owner = await makeUser(t.db, { role: "owner" });
       const m = await makeUser(t.db, { role: "member" });

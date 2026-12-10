@@ -66,6 +66,7 @@ private val ACTIONS =
   mapOf(
     "access.credential.grant" to "shared a credential",
     "access.credential.revoke" to "revoked credential access",
+    "access.expired" to "time-bound access ended",
     "access.project.remove" to "removed a project member",
     "access.project.set" to "changed project access",
     "auth.device_sign_in" to "signed in on a device",
@@ -352,7 +353,7 @@ fun ActivityScreen(api: WarpkeyApi, loader: Loader<List<AuditEntry>>) {
     if (entries.isEmpty()) item(key = "empty") { EmptyState(R.drawable.ic_history, "Nothing yet", "Sign-ins, reveals and changes show up here.") }
     for ((day, rows) in entries.groupBy { DAY.format(Instant.parse(it.createdAt)) }) {
       group(day, rows, key = { it.id }) { entry, shapes ->
-        val who = entry.actorName ?: "Someone"
+        val who = entry.actorName ?: if (entry.action == "access.expired") "Warpkey" else "Someone"
         // No IP: a full IPv6 address wraps over several lines and says little on a phone.
         ListRow(
           shapes,

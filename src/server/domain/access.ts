@@ -1,4 +1,5 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { user } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
@@ -35,6 +36,10 @@ export const strongest = (
   return LEVEL[a] >= LEVEL[b] ? a : b;
 };
 
+/** Time-bound access counts only until it expires, even before the cron removes it. */
+export const unexpired = (column: SQLiteColumn, now = new Date()) =>
+  or(isNull(column), gt(column, now));
+
 const isActive = async (db: Db, userId: string): Promise<boolean> => {
   const [row] = await db
     .select({ banned: user.banned })
@@ -70,7 +75,8 @@ export const getProjectPermission = async (
           .where(
             and(
               eq(projectMember.projectId, projectId),
-              eq(projectMember.userId, actor.id)
+              eq(projectMember.userId, actor.id),
+              unexpired(projectMember.expiresAt)
             )
           )
           .limit(1),
@@ -92,7 +98,8 @@ export const getCredentialGrant = async (
     .where(
       and(
         eq(credentialGrant.credentialId, credentialId),
-        eq(credentialGrant.userId, userId)
+        eq(credentialGrant.userId, userId),
+        unexpired(credentialGrant.expiresAt)
       )
     )
     .limit(1);

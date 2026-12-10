@@ -17,7 +17,11 @@ export const createProjectSchema = z.object({
   name: z.string().max(120),
 });
 
+/** Optional end of access; ISO strings from the JSON API are accepted too. */
+const accessUntil = z.coerce.date().nullable().optional();
+
 export const setProjectMemberSchema = z.object({
+  expiresAt: accessUntil,
   projectId: id,
   role: z.enum(["manager", "editor", "viewer"]),
   userId: id,
@@ -25,6 +29,7 @@ export const setProjectMemberSchema = z.object({
 
 export const grantCredentialSchema = z.object({
   credentialId: id,
+  expiresAt: accessUntil,
   permission: z.enum(["viewer", "editor"]),
   userId: id,
 });

@@ -20,7 +20,14 @@ export const Route = createFileRoute(
         removeProjectMember(db, actor, data.projectId, data.userId)
       ),
       PUT: apiRoute(setProjectMemberSchema, ({ actor, data }) =>
-        setProjectMember(db, actor, data.projectId, data.userId, data.role)
+        setProjectMember(
+          db,
+          actor,
+          data.projectId,
+          data.userId,
+          data.role,
+          data.expiresAt
+        )
       ),
     },
   },

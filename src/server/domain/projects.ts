@@ -10,7 +10,11 @@ import {
 } from "@/db/schema";
 import { hasRole } from "@/lib/roles";
 
-import { assertProjectPermission, getProjectPermission } from "./access";
+import {
+  assertProjectPermission,
+  getProjectPermission,
+  unexpired,
+} from "./access";
 import type { Permission } from "./access";
 import { auditInsert } from "./audit";
 import { ForbiddenError, InvalidInputError, NotFoundError } from "./errors";
@@ -117,13 +121,23 @@ export const listProjects = async (
       .select({ p: project, role: projectMember.role })
       .from(projectMember)
       .innerJoin(project, eq(project.id, projectMember.projectId))
-      .where(eq(projectMember.userId, actor.id)),
+      .where(
+        and(
+          eq(projectMember.userId, actor.id),
+          unexpired(projectMember.expiresAt)
+        )
+      ),
     db
       .select({ p: project })
       .from(credentialGrant)
       .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
       .innerJoin(project, eq(project.id, credential.projectId))
-      .where(eq(credentialGrant.userId, actor.id)),
+      .where(
+        and(
+          eq(credentialGrant.userId, actor.id),
+          unexpired(credentialGrant.expiresAt)
+        )
+      ),
   ]);
 
   const byId = new Map<string, ProjectListItem>();
@@ -191,7 +205,8 @@ export const getProject = async (db: Db, actor: Actor, projectId: string) => {
     .where(
       and(
         eq(credential.projectId, projectId),
-        eq(credentialGrant.userId, actor.id)
+        eq(credentialGrant.userId, actor.id),
+        unexpired(credentialGrant.expiresAt)
       )
     )
     .limit(1);

@@ -36,6 +36,13 @@
       "when": 1796401301124,
       "tag": "0004_foamy_shotgun",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796907666370,
+      "tag": "0005_conscious_blue_shield",
+      "breakpoints": true
     }
   ]
 }

@@ -111,6 +111,8 @@ export const projectMember = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
+    /** Access ends by itself after this; null means until revoked. */
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
     grantedBy: text("granted_by")
       .notNull()
       .references(() => user.id),
@@ -180,6 +182,8 @@ export const credentialGrant = sqliteTable(
     credentialId: text("credential_id")
       .notNull()
       .references(() => credential.id, { onDelete: "cascade" }),
+    /** Access ends by itself after this; null means until revoked. */
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
     grantedBy: text("granted_by")
       .notNull()
       .references(() => user.id),

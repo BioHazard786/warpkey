@@ -30,6 +30,7 @@ import {
   assertProjectPermission,
   getProjectPermission,
   strongest,
+  unexpired,
 } from "./access";
 import type { Permission } from "./access";
 import { auditInsert } from "./audit";
@@ -197,7 +198,8 @@ export const listCredentials = async (
       .where(
         and(
           eq(credential.projectId, projectId),
-          eq(credentialGrant.userId, actor.id)
+          eq(credentialGrant.userId, actor.id),
+          unexpired(credentialGrant.expiresAt)
         )
       ),
   ]);

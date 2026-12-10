@@ -8,6 +8,7 @@ type Event = Awaited<ReturnType<typeof auditLogFn>>[number];
 const LABELS: Record<string, string> = {
   "access.credential.grant": "shared a credential",
   "access.credential.revoke": "revoked credential access",
+  "access.expired": "time-bound access ended",
   "access.project.remove": "removed a project member",
   "access.project.set": "changed project access",
   "auth.device_sign_in": "signed in on a device",
@@ -33,13 +34,19 @@ const LABELS: Record<string, string> = {
   "settings.update": "changed workspace settings",
 };
 
+const capitalise = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+
 /** A project's history on the family timeline rail, newest first. */
 export const ActivityFeed = ({ events }: { events: Event[] }) => (
   <EventTimeline
     entries={events.map((event) => ({
       id: event.id,
       label: <When value={event.createdAt} />,
-      title: `${event.actorName ?? "Someone"} ${LABELS[event.action] ?? event.action}`,
+      // Events without a person (expiry, a client using a link) read as sentences.
+      title: event.actorName
+        ? `${event.actorName} ${LABELS[event.action] ?? event.action}`
+        : capitalise(LABELS[event.action] ?? event.action),
       tone: actionTone(event.action),
     }))}
   />

@@ -74,6 +74,33 @@ describe("access administration", () => {
       });
     });
 
+    it("stores an end date and refuses one in the past", async () => {
+      const { manager, member, p } = await setup();
+      const soon = new Date(Date.now() + 3_600_000);
+      await setProjectMember(
+        t.db,
+        actorOf(manager),
+        p.id,
+        member.id,
+        "viewer",
+        soon
+      );
+      const access = await listProjectAccess(t.db, actorOf(manager), p.id);
+      expect(
+        access.members.find((m) => m.userId === member.id)?.expiresAt
+      ).toStrictEqual(soon);
+      await expect(
+        setProjectMember(
+          t.db,
+          actorOf(manager),
+          p.id,
+          member.id,
+          "viewer",
+          new Date(Date.now() - 1000)
+        )
+      ).rejects.toThrow(InvalidInputError);
+    });
+
     it("forbids editors and outsiders", async () => {
       const { member, owner, p } = await setup();
       const editor = await makeUser(t.db, { role: "member" });

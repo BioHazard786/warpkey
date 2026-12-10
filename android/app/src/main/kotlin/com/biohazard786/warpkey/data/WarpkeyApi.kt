@@ -207,8 +207,18 @@ class WarpkeyApi(
   /** Project managers and admins only, like the calls below that change it. */
   suspend fun projectAccess(projectId: String): AccessDetail = get("api/v1/projects/$projectId/access")
 
-  suspend fun setProjectMember(projectId: String, userId: String, role: String) =
-    authed(call("api/v1/projects/$projectId/members/$userId", "PUT", buildJsonObject { put("role", role) })) {}
+  /** [expiresAt] is sent back unchanged: leaving it out would make time-bound access permanent. */
+  suspend fun setProjectMember(projectId: String, userId: String, role: String, expiresAt: String? = null) =
+    authed(
+      call(
+        "api/v1/projects/$projectId/members/$userId",
+        "PUT",
+        buildJsonObject {
+          put("role", role)
+          put("expiresAt", expiresAt)
+        },
+      ),
+    ) {}
 
   suspend fun removeProjectMember(projectId: String, userId: String) =
     authed(call("api/v1/projects/$projectId/members/$userId", "DELETE")) {}

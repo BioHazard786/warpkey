@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { user } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
+import type { AuditMeta } from "@/db/schema";
 import {
   credential,
   credentialGrant,
@@ -10,7 +11,7 @@ import {
 } from "@/db/schema";
 import { asRole, hasRole } from "@/lib/roles";
 
-import { assertProjectPermission } from "./access";
+import { assertProjectPermission, unexpired } from "./access";
 import type { Actor } from "./actor";
 import { auditInsert } from "./audit";
 import { ForbiddenError, InvalidInputError, NotFoundError } from "./errors";
@@ -34,6 +35,17 @@ const ALREADY_ALL_POWERFUL =
   "Owners and admins already have access to every project.";
 const CREATOR_PROTECTED = "The project's creator always manages it.";
 
+/** Null keeps access until revoked; a date must still be ahead. */
+const checkExpiry = (expiresAt: Date | null) => {
+  if (expiresAt && expiresAt.getTime() <= Date.now()) {
+    throw new InvalidInputError("Pick an end date in the future.");
+  }
+  return expiresAt;
+};
+
+const untilMeta = (expiresAt: Date | null): AuditMeta =>
+  expiresAt ? { expiresAt: expiresAt.toISOString() } : {};
+
 const projectCreator = async (db: Db, projectId: string) => {
   const [row] = await db
     .select({ createdBy: project.createdBy })
@@ -48,28 +60,33 @@ export const setProjectMember = async (
   actor: Actor,
   projectId: string,
   userId: string,
-  role: "manager" | "editor" | "viewer"
+  role: "manager" | "editor" | "viewer",
+  until: Date | null = null
 ): Promise<void> => {
   await assertProjectPermission(db, actor, projectId, "manager");
+  const expiresAt = checkExpiry(until);
   const target = await findAssignable(db, userId);
   if (hasRole(asRole(target.role), "admin")) {
     throw new InvalidInputError(ALREADY_ALL_POWERFUL);
   }
-  if (role !== "manager" && userId === (await projectCreator(db, projectId))) {
+  if (
+    (role !== "manager" || expiresAt) &&
+    userId === (await projectCreator(db, projectId))
+  ) {
     throw new InvalidInputError(CREATOR_PROTECTED);
   }
   await db.batch([
     db
       .insert(projectMember)
-      .values({ grantedBy: actor.id, projectId, role, userId })
+      .values({ expiresAt, grantedBy: actor.id, projectId, role, userId })
       .onConflictDoUpdate({
-        set: { grantedBy: actor.id, role },
+        set: { expiresAt, grantedBy: actor.id, role },
         target: [projectMember.projectId, projectMember.userId],
       }),
     auditInsert(db, {
       action: "access.project.set",
       actorId: actor.id,
-      meta: { role, userId },
+      meta: { role, userId, ...untilMeta(expiresAt) },
       projectId,
       targetId: projectId,
       targetType: "project",
@@ -133,8 +150,10 @@ export const grantCredential = async (
   actor: Actor,
   credentialId: string,
   userId: string,
-  permission: "viewer" | "editor"
+  permission: "viewer" | "editor",
+  until: Date | null = null
 ): Promise<void> => {
+  const expiresAt = checkExpiry(until);
   const projectId = await credentialProject(db, credentialId);
   await assertProjectPermission(db, actor, projectId, "manager").catch(
     (error: unknown) => {
@@ -149,15 +168,21 @@ export const grantCredential = async (
   await db.batch([
     db
       .insert(credentialGrant)
-      .values({ credentialId, grantedBy: actor.id, permission, userId })
+      .values({
+        credentialId,
+        expiresAt,
+        grantedBy: actor.id,
+        permission,
+        userId,
+      })
       .onConflictDoUpdate({
-        set: { grantedBy: actor.id, permission },
+        set: { expiresAt, grantedBy: actor.id, permission },
         target: [credentialGrant.credentialId, credentialGrant.userId],
       }),
     auditInsert(db, {
       action: "access.credential.grant",
       actorId: actor.id,
-      meta: { permission, userId },
+      meta: { permission, userId, ...untilMeta(expiresAt) },
       projectId,
       targetId: credentialId,
       targetType: "credential",
@@ -203,6 +228,7 @@ export const listProjectAccess = async (
     db
       .select({
         email: user.email,
+        expiresAt: projectMember.expiresAt,
         name: user.name,
         role: projectMember.role,
         userId: user.id,
@@ -212,6 +238,7 @@ export const listProjectAccess = async (
       .where(
         and(
           eq(projectMember.projectId, projectId),
+          unexpired(projectMember.expiresAt),
           // Owners and admins see every project anyway, so a row for them is noise.
           sql`coalesce(${user.role}, 'member') = 'member'`
         )
@@ -222,6 +249,7 @@ export const listProjectAccess = async (
         credentialId: credential.id,
         credentialTitle: credential.title,
         email: user.email,
+        expiresAt: credentialGrant.expiresAt,
         name: user.name,
         permission: credentialGrant.permission,
         userId: user.id,
@@ -229,7 +257,12 @@ export const listProjectAccess = async (
       .from(credentialGrant)
       .innerJoin(credential, eq(credential.id, credentialGrant.credentialId))
       .innerJoin(user, eq(user.id, credentialGrant.userId))
-      .where(eq(credential.projectId, projectId))
+      .where(
+        and(
+          eq(credential.projectId, projectId),
+          unexpired(credentialGrant.expiresAt)
+        )
+      )
       .orderBy(user.name),
     projectCreator(db, projectId),
   ]);
@@ -245,7 +278,8 @@ export const listAssignableUsers = async (db: Db, actor: Actor) => {
       .where(
         and(
           eq(projectMember.userId, actor.id),
-          eq(projectMember.role, "manager")
+          eq(projectMember.role, "manager"),
+          unexpired(projectMember.expiresAt)
         )
       )
       .limit(1);

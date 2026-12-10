@@ -43,6 +43,7 @@ import com.biohazard786.warpkey.ui.ListRow
 import com.biohazard786.warpkey.ui.Page
 import com.biohazard786.warpkey.ui.ShapeAvatar
 import com.biohazard786.warpkey.ui.group
+import com.biohazard786.warpkey.ui.vault.formatDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
@@ -85,7 +86,7 @@ fun AccessScreen(api: WarpkeyApi, projectId: String, name: String, loader: Loade
       RoleDialog(
         shown.member,
         onDismiss = dismiss,
-        onSave = { role -> loader.change { api.setProjectMember(projectId, shown.member.userId, role) } },
+        onSave = { role -> loader.change { api.setProjectMember(projectId, shown.member.userId, role, shown.member.expiresAt) } },
         onRemove = { loader.change { api.removeProjectMember(projectId, shown.member.userId) } },
       )
     AccessDialog.Add ->
@@ -116,7 +117,7 @@ fun AccessScreen(api: WarpkeyApi, projectId: String, name: String, loader: Loade
           ListRow(
             shapes,
             member.name,
-            member.email,
+            member.expiresAt?.let { "${member.email} · until ${formatDate(it)}" } ?: member.email,
             onClick = { dialog = AccessDialog.Edit(member) }.takeIf { !creator },
             leading = { ShapeAvatar(member.name, member.userId) },
             trailing = {
@@ -142,7 +143,8 @@ fun AccessScreen(api: WarpkeyApi, projectId: String, name: String, loader: Loade
             ListRow(
               shapes,
               grant.credentialTitle,
-              "${grant.name} · ${grantLabel(grant.permission).lowercase()}",
+              "${grant.name} · ${grantLabel(grant.permission).lowercase()}" +
+                grant.expiresAt?.let { " · until ${formatDate(it)}" }.orEmpty(),
               leading = { ShapeAvatar(grant.name, grant.userId) },
               trailing = {
                 IconAction(R.drawable.ic_delete, "Stop sharing ${grant.credentialTitle} with ${grant.name}") {

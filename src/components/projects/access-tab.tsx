@@ -7,6 +7,7 @@ import { Section } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Item,
   ItemActions,
@@ -23,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { When } from "@/components/when";
 import { notifyError, notifySuccess } from "@/lib/errors";
 import {
   grantCredentialFn,
@@ -49,6 +51,37 @@ const GRANT_ITEMS = [
   { label: "Can view", value: "viewer" },
   { label: "Can edit", value: "editor" },
 ];
+
+/** A date input's value as the end of that day, local time: access lasts the whole day. */
+const endOfDay = (value: string) =>
+  value ? new Date(`${value}T23:59:59`) : null;
+
+const today = () => new Date().toLocaleDateString("en-CA");
+
+const UntilField = ({
+  onChange,
+  value,
+}: {
+  onChange: (value: string) => void;
+  value: string;
+}) => (
+  <Field className="sm:w-40">
+    <FieldLabel>Until (optional)</FieldLabel>
+    <Input
+      min={today()}
+      onChange={(e) => onChange(e.target.value)}
+      type="date"
+      value={value}
+    />
+  </Field>
+);
+
+const Until = ({ value }: { value: Date | null }) =>
+  value ? (
+    <Badge variant="outline">
+      until <When dateOnly value={value} />
+    </Badge>
+  ) : null;
 
 const SimpleSelect = ({
   items,
@@ -86,9 +119,11 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
 
   const [memberUser, setMemberUser] = useState<string | null>(null);
   const [memberRole, setMemberRole] = useState("viewer");
+  const [memberUntil, setMemberUntil] = useState("");
   const [grantCred, setGrantCred] = useState<string | null>(null);
   const [grantUser, setGrantUser] = useState<string | null>(null);
   const [grantPerm, setGrantPerm] = useState("viewer");
+  const [grantUntil, setGrantUntil] = useState("");
 
   const run = async (action: () => Promise<unknown>, done: string) => {
     try {
@@ -112,7 +147,8 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
       <Section title="Project members">
         <p className="text-muted-foreground text-xs">
           Members see every credential in this project at their role. Owners and
-          admins always have full access.
+          admins always have full access. Set an end date for contractors and
+          their access stops by itself.
         </p>
         {data.access.members.length > 0 ? (
           <ItemGroup>
@@ -127,6 +163,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                     <Badge variant="secondary">creator</Badge>
                   ) : (
                     <>
+                      <Until value={m.expiresAt} />
                       <div className="w-32">
                         <SimpleSelect
                           items={ROLE_ITEMS}
@@ -135,6 +172,8 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                               () =>
                                 setMember({
                                   data: {
+                                    // Changing the role keeps the end date.
+                                    expiresAt: m.expiresAt,
                                     projectId,
                                     role: role as
                                       | "viewer"
@@ -190,6 +229,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
               value={memberRole}
             />
           </Field>
+          <UntilField onChange={setMemberUntil} value={memberUntil} />
           <Button
             disabled={!memberUser}
             onClick={() =>
@@ -198,13 +238,17 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                 () =>
                   setMember({
                     data: {
+                      expiresAt: endOfDay(memberUntil),
                       projectId,
                       role: memberRole as "viewer" | "editor" | "manager",
                       userId: memberUser,
                     },
                   }),
                 "Member added"
-              ).then(() => setMemberUser(null))
+              ).then(() => {
+                setMemberUser(null);
+                return setMemberUntil("");
+              })
             }
           >
             Add
@@ -227,6 +271,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
+                  <Until value={g.expiresAt} />
                   <Badge variant="outline">
                     {g.permission === "editor" ? "can edit" : "can view"}
                   </Badge>
@@ -281,6 +326,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
               value={grantPerm}
             />
           </Field>
+          <UntilField onChange={setGrantUntil} value={grantUntil} />
           <Button
             disabled={!(grantCred && grantUser)}
             onClick={() =>
@@ -291,6 +337,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
                   grant({
                     data: {
                       credentialId: grantCred,
+                      expiresAt: endOfDay(grantUntil),
                       permission: grantPerm as "viewer" | "editor",
                       userId: grantUser,
                     },

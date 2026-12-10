@@ -2,11 +2,22 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { deviceCode } from "@/db/auth-schema";
-import { authLink, credential } from "@/db/schema";
+import {
+  auditLog,
+  authLink,
+  credential,
+  credentialGrant,
+  projectMember,
+} from "@/db/schema";
 import type { KeyRing } from "@/server/crypto";
 import { createTestDb } from "@/test/db";
 import type { TestDb } from "@/test/db";
-import { makeLink, makeProject, makeUser } from "@/test/factories";
+import {
+  addProjectMember,
+  makeLink,
+  makeProject,
+  makeUser,
+} from "@/test/factories";
 import { makeKeyRing } from "@/test/keyring";
 
 import { createCredential } from "./credentials";
@@ -85,8 +96,49 @@ describe(runMaintenance, () => {
     expect(second.credentialsFlagged).toBe(0);
   });
 
+  it("removes ended time-bound access and records each removal", async () => {
+    const owner = await makeUser(t.db, { role: "owner" });
+    const m = await makeUser(t.db, { role: "member" });
+    const p = await makeProject(t.db, owner.id);
+    const other = await makeProject(t.db, owner.id);
+    const past = new Date(Date.now() - 1000);
+    await addProjectMember(t.db, p.id, m.id, "viewer", owner.id, past);
+    await addProjectMember(t.db, other.id, m.id, "viewer", owner.id);
+    const { id } = await createCredential(
+      t.db,
+      ring,
+      { id: owner.id, role: "owner" },
+      other.id,
+      { secret: { password: "x" }, title: "c", type: "login" }
+    );
+    await t.db.insert(credentialGrant).values({
+      credentialId: id,
+      expiresAt: past,
+      grantedBy: owner.id,
+      permission: "viewer",
+      userId: m.id,
+    });
+
+    const result = await runMaintenance(t.db);
+    expect(result.accessExpired).toBe(2);
+    const members = await t.db.select().from(projectMember);
+    expect(members.map((r) => r.projectId)).toStrictEqual([other.id]);
+    await expect(t.db.select().from(credentialGrant)).resolves.toHaveLength(0);
+    const events = await t.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "access.expired"));
+    expect(
+      events.map((e) => [e.targetType, e.projectId]).toSorted()
+    ).toStrictEqual([
+      ["credential", other.id],
+      ["project", p.id],
+    ]);
+  });
+
   it("is safe to run on an empty database", async () => {
     await expect(runMaintenance(t.db)).resolves.toStrictEqual({
+      accessExpired: 0,
       credentialsFlagged: 0,
       linksPurged: 0,
       sharesPurged: 0,

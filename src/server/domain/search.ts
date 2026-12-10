@@ -4,6 +4,7 @@ import type { Db } from "@/db/client";
 import { credential, credentialGrant, projectMember } from "@/db/schema";
 import { hasRole } from "@/lib/roles";
 
+import { unexpired } from "./access";
 import type { Actor } from "./members";
 import { listProjects } from "./projects";
 
@@ -45,7 +46,8 @@ export const getSearchIndex = async (db: Db, actor: Actor) => {
             projectMember,
             and(
               eq(projectMember.projectId, credential.projectId),
-              eq(projectMember.userId, actor.id)
+              eq(projectMember.userId, actor.id),
+              unexpired(projectMember.expiresAt)
             )
           ),
     db
@@ -55,7 +57,8 @@ export const getSearchIndex = async (db: Db, actor: Actor) => {
         credentialGrant,
         and(
           eq(credentialGrant.credentialId, credential.id),
-          eq(credentialGrant.userId, actor.id)
+          eq(credentialGrant.userId, actor.id),
+          unexpired(credentialGrant.expiresAt)
         )
       ),
   ]);

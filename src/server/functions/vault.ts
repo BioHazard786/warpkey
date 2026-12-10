@@ -223,7 +223,8 @@ export const setProjectMemberFn = createServerFn({ method: "POST" })
       context.actor,
       data.projectId,
       data.userId,
-      data.role
+      data.role,
+      data.expiresAt
     );
     return { ok: true };
   });
@@ -245,7 +246,8 @@ export const grantCredentialFn = createServerFn({ method: "POST" })
       context.actor,
       data.credentialId,
       data.userId,
-      data.permission
+      data.permission,
+      data.expiresAt
     );
     return { ok: true };
   });

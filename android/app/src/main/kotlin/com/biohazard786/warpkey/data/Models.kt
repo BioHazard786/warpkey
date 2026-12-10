@@ -150,7 +150,8 @@ data class AuditEntry(
 @Serializable class InviteLink(val url: String, val expiresAt: String)
 
 /** Someone who has a role on a project. */
-@Serializable data class ProjectMember(val userId: String, val name: String, val email: String, val role: String)
+@Serializable
+data class ProjectMember(val userId: String, val name: String, val email: String, val role: String, val expiresAt: String? = null)
 
 /** One credential shared with someone outside its project. */
 @Serializable
@@ -161,6 +162,7 @@ data class Grant(
   val name: String,
   val email: String,
   val permission: String,
+  val expiresAt: String? = null,
 )
 
 @Serializable data class ProjectAccess(val members: List<ProjectMember>, val grants: List<Grant>, val createdBy: String? = null)
