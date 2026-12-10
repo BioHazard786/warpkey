@@ -44,7 +44,7 @@ const EXPIRY_ITEMS = [
   { label: "7 days", value: String(7 * 24 * HOUR_MS) },
 ];
 
-const Choice = ({
+export const Choice = ({
   items,
   label,
   onChange,

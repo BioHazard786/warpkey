@@ -245,3 +245,31 @@ export const auditLog = sqliteTable(
     index("audit_log_created_idx").on(t.createdAt),
   ]
 );
+
+/**
+ * A one-time link a client opens to send a secret straight into a project.
+ * Only the SHA-256 of the token is stored: the link writes into the vault.
+ */
+export const secretRequest = sqliteTable(
+  "secret_request",
+  {
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    id: text("id").primaryKey(),
+    /** Shown to the client: what is being asked for and why. */
+    note: text("note"),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    title: text("title"),
+    tokenHash: text("token_hash").notNull().unique(),
+    type: text("type", { enum: CREDENTIAL_TYPES }),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("secret_request_project_idx").on(t.projectId)]
+);

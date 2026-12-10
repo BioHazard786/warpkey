@@ -106,7 +106,7 @@ const loadRow = async (db: Db, credentialId: string) => {
 };
 
 /** A new row for a validated input, with its secret sealed. */
-const newRow = async (
+export const newRow = async (
   ring: KeyRing,
   actor: Actor,
   projectId: string,

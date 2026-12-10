@@ -11,10 +11,11 @@ import {
 } from "@/db/schema";
 
 import { auditInsert } from "./audit";
+import { purgeSecretRequests } from "./requests";
 
 /**
  * Daily housekeeping, run from the Worker's cron trigger:
- * - drop invite/reset links, share links and sign-in codes that have expired
+ * - drop invite/reset links, share links, secret requests and sign-in codes that have expired
  * - remove time-bound project and credential access that has ended
  * - flag credentials whose rotate-by date has passed
  */
@@ -82,10 +83,13 @@ export const runMaintenance = async (db: Db, now = new Date()) => {
     )
     .returning({ id: credential.id });
 
+  const requestsPurged = await purgeSecretRequests(db, now);
+
   return {
     accessExpired: expired.length,
     credentialsFlagged: flagged.length,
     linksPurged: purged.length,
+    requestsPurged,
     sharesPurged: shares.length,
   };
 };

@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/page-header";
 import { AccessTab } from "@/components/projects/access-tab";
 import { ActivityFeed } from "@/components/projects/activity-feed";
 import { ProjectDialog } from "@/components/projects/project-dialog";
+import { RequestDialog } from "@/components/projects/request-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,6 +55,7 @@ const ProjectHeader = ({
   onAdd,
   onEdit,
   onImport,
+  onRequest,
   onToggleArchive,
   project,
 }: {
@@ -62,6 +64,7 @@ const ProjectHeader = ({
   onAdd: () => void;
   onEdit: () => void;
   onImport: () => void;
+  onRequest: () => void;
   onToggleArchive: () => void;
   project: Pick<Project, "archivedAt" | "clientName" | "description" | "name">;
 }) => (
@@ -80,9 +83,14 @@ const ProjectHeader = ({
             </>
           ) : null}
           {canAdd ? (
-            <Button onClick={onImport} variant="outline">
-              Import
-            </Button>
+            <>
+              <Button onClick={onImport} variant="outline">
+                Import
+              </Button>
+              <Button onClick={onRequest} variant="outline">
+                Request from client
+              </Button>
+            </>
           ) : null}
           {canAdd ? (
             <Button onClick={() => onAdd()}>
@@ -121,6 +129,7 @@ const ProjectPage = () => {
   const update = useServerFn(updateProjectFn);
   const [importing, setImporting] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [requesting, setRequesting] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CredentialMeta | undefined>();
@@ -163,6 +172,7 @@ const ProjectPage = () => {
         onAdd={() => openForm()}
         onEdit={() => setRenaming(true)}
         onImport={() => setImporting(true)}
+        onRequest={() => setRequesting(true)}
         onToggleArchive={toggleArchive}
         project={project}
       />
@@ -303,6 +313,9 @@ const ProjectPage = () => {
           onOpenChange={setImporting}
           projectId={project.id}
         />
+      ) : null}
+      {requesting ? (
+        <RequestDialog onOpenChange={setRequesting} projectId={project.id} />
       ) : null}
       {/* Mounted only while open, so it starts from the saved values. */}
       {renaming ? (

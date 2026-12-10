@@ -54,7 +54,11 @@ import {
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
 } from "@/lib/credential-types";
-import type { CredentialType, SecretPayload } from "@/lib/credential-types";
+import type {
+  CredentialInput,
+  CredentialType,
+  SecretPayload,
+} from "@/lib/credential-types";
 import { notifyError, notifySuccess } from "@/lib/errors";
 import { fileToBase64 } from "@/lib/files";
 import { generatePassword } from "@/lib/generate-password";
@@ -76,9 +80,24 @@ interface Props {
   projectId: string;
 }
 
-interface FormProps extends Omit<Props, "open"> {
+interface FormProps extends Partial<
+  Pick<Props, "onOpenChange" | "onSaved" | "projectId">
+> {
+  credential?: CredentialMeta;
+  /** A client answering a secret request: no tags or rotation, and the caller saves. */
+  client?: {
+    defaults: { title: string; type: CredentialType };
+    submit: (input: CredentialInput) => Promise<void>;
+  };
   initialSecret: SecretPayload;
 }
+
+const submitLabel = (credential: unknown, client: unknown) => {
+  if (client) {
+    return "Send securely";
+  }
+  return credential ? "Save changes" : "Create credential";
+};
 
 const toDateInput = (d: Date | string | null | undefined) =>
   d ? new Date(d).toISOString().slice(0, 10) : "";
@@ -160,7 +179,31 @@ const AttachmentsField = ({
   );
 };
 
-const Form = ({
+const secretDefaults = (secret: SecretPayload) => ({
+  apiKey: secret.apiKey ?? "",
+  env: secret.env ?? "",
+  notes: secret.notes ?? "",
+  password: secret.password ?? "",
+  privateKey: secret.privateKey ?? "",
+  totpSecret: secret.totpSecret ?? "",
+});
+
+const formDefaults = ({
+  client,
+  credential,
+  initialSecret,
+}: Pick<FormProps, "client" | "credential" | "initialSecret">) => ({
+  ...secretDefaults(initialSecret),
+  rotateBy: toDateInput(credential?.rotateBy),
+  tags: (credential?.tags ?? []).join(", "),
+  title: credential?.title ?? client?.defaults.title ?? "",
+  type: credential?.type ?? client?.defaults.type ?? "login",
+  url: credential?.url ?? "",
+  username: credential?.username ?? "",
+});
+
+export const CredentialForm = ({
+  client,
   credential,
   initialSecret,
   onOpenChange,
@@ -174,20 +217,7 @@ const Form = ({
   );
 
   const form = useForm({
-    defaultValues: {
-      apiKey: initialSecret.apiKey ?? "",
-      env: initialSecret.env ?? "",
-      notes: initialSecret.notes ?? "",
-      password: initialSecret.password ?? "",
-      privateKey: initialSecret.privateKey ?? "",
-      rotateBy: toDateInput(credential?.rotateBy),
-      tags: (credential?.tags ?? []).join(", "),
-      title: credential?.title ?? "",
-      totpSecret: initialSecret.totpSecret ?? "",
-      type: (credential?.type ?? "login") as CredentialType,
-      url: credential?.url ?? "",
-      username: credential?.username ?? "",
-    },
+    defaultValues: formDefaults({ client, credential, initialSecret }),
     onSubmit: async ({ value: v }) => {
       const input = {
         rotateBy: v.rotateBy ? new Date(v.rotateBy) : null,
@@ -211,13 +241,17 @@ const Form = ({
         url: v.url,
         username: v.username,
       };
+      if (client) {
+        await client.submit(input);
+        return;
+      }
       try {
         await (credential
           ? update({ data: { credentialId: credential.id, patch: input } })
-          : create({ data: { input, projectId } }));
+          : create({ data: { input, projectId: projectId ?? "" } }));
         notifySuccess(credential ? "Credential updated" : "Credential created");
-        onSaved();
-        onOpenChange(false);
+        onSaved?.();
+        onOpenChange?.(false);
       } catch (error) {
         notifyError(error);
       }
@@ -377,26 +411,30 @@ const Form = ({
         <form.Field name="notes">
           {(field) => <TextAreaField field={field} label="Notes" />}
         </form.Field>
-        <form.Field name="tags">
-          {(field) => (
-            <TextField
-              description="Comma-separated, e.g. wordpress, production"
-              field={field}
-              icon={<IconTags />}
-              label="Tags"
-            />
-          )}
-        </form.Field>
-        <form.Field name="rotateBy">
-          {(field) => (
-            <TextField
-              description="Flag this credential for rotation after this date."
-              field={field}
-              label="Rotate by"
-              type="date"
-            />
-          )}
-        </form.Field>
+        {client ? null : (
+          <>
+            <form.Field name="tags">
+              {(field) => (
+                <TextField
+                  description="Comma-separated, e.g. wordpress, production"
+                  field={field}
+                  icon={<IconTags />}
+                  label="Tags"
+                />
+              )}
+            </form.Field>
+            <form.Field name="rotateBy">
+              {(field) => (
+                <TextField
+                  description="Flag this credential for rotation after this date."
+                  field={field}
+                  label="Rotate by"
+                  type="date"
+                />
+              )}
+            </form.Field>
+          </>
+        )}
 
         <AttachmentsField
           attachments={attachments}
@@ -407,7 +445,7 @@ const Form = ({
           {(submitting) => (
             <Button disabled={submitting} type="submit">
               {submitting ? <Spinner data-icon="inline-start" /> : null}
-              {credential ? "Save changes" : "Create credential"}
+              {submitLabel(credential, client)}
             </Button>
           )}
         </form.Subscribe>
@@ -444,7 +482,7 @@ const EditLoader = (
   }, [credential.id, onOpenChange, reveal]);
 
   return initial ? (
-    <Form {...props} initialSecret={initial} />
+    <CredentialForm {...props} initialSecret={initial} />
   ) : (
     <div className="flex justify-center p-8">
       <Spinner />
@@ -468,7 +506,7 @@ export const CredentialFormSheet = ({ open, ...props }: Props) => (
         <EditLoader {...props} credential={props.credential} />
       ) : null}
       {open && !props.credential ? (
-        <Form {...props} initialSecret={{}} />
+        <CredentialForm {...props} initialSecret={{}} />
       ) : null}
     </SheetContent>
   </Sheet>

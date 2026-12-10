@@ -141,6 +141,7 @@ describe(runMaintenance, () => {
       accessExpired: 0,
       credentialsFlagged: 0,
       linksPurged: 0,
+      requestsPurged: 0,
       sharesPurged: 0,
     });
   });

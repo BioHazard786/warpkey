@@ -22,6 +22,7 @@ import { Route as AppMembersRouteImport } from './routes/_app/members'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppWelcomeRouteImport } from './routes/_app/welcome'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as RIdRouteImport } from './routes/r.$id'
 import { Route as ResetTokenRouteImport } from './routes/reset.$token'
 import { Route as SIdRouteImport } from './routes/s.$id'
 import { Route as AppProjectsProjectIdRouteImport } from './routes/_app/projects.$projectId'
@@ -35,6 +36,7 @@ import { Route as ApiV1SettingsRouteImport } from './routes/api/v1/settings'
 import { Route as ApiV1LinksLinkIdRouteImport } from './routes/api/v1/links/$linkId'
 import { Route as ApiV1MembersIndexRouteImport } from './routes/api/v1/members/index'
 import { Route as ApiV1ProjectsIndexRouteImport } from './routes/api/v1/projects/index'
+import { Route as ApiV1RequestsRequestIdRouteImport } from './routes/api/v1/requests/$requestId'
 import { Route as ApiV1SessionsIndexRouteImport } from './routes/api/v1/sessions/index'
 import { Route as ApiV1SessionsSessionIdRouteImport } from './routes/api/v1/sessions/$sessionId'
 import { Route as ApiV1CredentialsCredentialIdIndexRouteImport } from './routes/api/v1/credentials/$credentialId/index'
@@ -50,6 +52,7 @@ import { Route as ApiV1ProjectsProjectIdIndexRouteImport } from './routes/api/v1
 import { Route as ApiV1ProjectsProjectIdAccessRouteImport } from './routes/api/v1/projects/$projectId/access'
 import { Route as ApiV1ProjectsProjectIdArchiveRouteImport } from './routes/api/v1/projects/$projectId/archive'
 import { Route as ApiV1ProjectsProjectIdCredentialsRouteImport } from './routes/api/v1/projects/$projectId/credentials'
+import { Route as ApiV1ProjectsProjectIdRequestsRouteImport } from './routes/api/v1/projects/$projectId/requests'
 import { Route as ApiV1VersionsVersionIdRestoreRouteImport } from './routes/api/v1/versions/$versionId/restore'
 import { Route as ApiV1CredentialsCredentialIdAttachmentsFileIndexRouteImport } from './routes/api/v1/credentials/$credentialId/attachments/$fileIndex'
 import { Route as ApiV1CredentialsCredentialIdGrantsUserIdRouteImport } from './routes/api/v1/credentials/$credentialId/grants/$userId'
@@ -120,6 +123,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RIdRoute = RIdRouteImport.update({
+  id: '/r/$id',
+  path: '/r/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetTokenRoute = ResetTokenRouteImport.update({
   id: '/reset/$token',
   path: '/reset/$token',
@@ -183,6 +191,11 @@ const ApiV1MembersIndexRoute = ApiV1MembersIndexRouteImport.update({
 const ApiV1ProjectsIndexRoute = ApiV1ProjectsIndexRouteImport.update({
   id: '/api/v1/projects/',
   path: '/api/v1/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1RequestsRequestIdRoute = ApiV1RequestsRequestIdRouteImport.update({
+  id: '/api/v1/requests/$requestId',
+  path: '/api/v1/requests/$requestId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1SessionsIndexRoute = ApiV1SessionsIndexRouteImport.update({
@@ -272,6 +285,12 @@ const ApiV1ProjectsProjectIdCredentialsRoute =
     path: '/api/v1/projects/$projectId/credentials',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1ProjectsProjectIdRequestsRoute =
+  ApiV1ProjectsProjectIdRequestsRouteImport.update({
+    id: '/api/v1/projects/$projectId/requests',
+    path: '/api/v1/projects/$projectId/requests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1VersionsVersionIdRestoreRoute =
   ApiV1VersionsVersionIdRestoreRouteImport.update({
     id: '/api/v1/versions/$versionId/restore',
@@ -310,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/welcome': typeof AppWelcomeRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/r/$id': typeof RIdRoute
   '/reset/$token': typeof ResetTokenRoute
   '/s/$id': typeof SIdRoute
   '/projects/$projectId': typeof AppProjectsProjectIdRoute
@@ -321,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/search-index': typeof ApiV1SearchIndexRoute
   '/api/v1/settings': typeof ApiV1SettingsRoute
   '/api/v1/links/$linkId': typeof ApiV1LinksLinkIdRoute
+  '/api/v1/requests/$requestId': typeof ApiV1RequestsRequestIdRoute
   '/api/v1/sessions/$sessionId': typeof ApiV1SessionsSessionIdRoute
   '/api/v1/members/': typeof ApiV1MembersIndexRoute
   '/api/v1/projects/': typeof ApiV1ProjectsIndexRoute
@@ -335,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
   '/api/v1/projects/$projectId/archive': typeof ApiV1ProjectsProjectIdArchiveRoute
   '/api/v1/projects/$projectId/credentials': typeof ApiV1ProjectsProjectIdCredentialsRoute
+  '/api/v1/projects/$projectId/requests': typeof ApiV1ProjectsProjectIdRequestsRoute
   '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
   '/api/v1/credentials/$credentialId/': typeof ApiV1CredentialsCredentialIdIndexRoute
   '/api/v1/members/$userId/': typeof ApiV1MembersUserIdIndexRoute
@@ -355,6 +377,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/welcome': typeof AppWelcomeRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/r/$id': typeof RIdRoute
   '/reset/$token': typeof ResetTokenRoute
   '/s/$id': typeof SIdRoute
   '/': typeof AppIndexRoute
@@ -367,6 +390,7 @@ export interface FileRoutesByTo {
   '/api/v1/search-index': typeof ApiV1SearchIndexRoute
   '/api/v1/settings': typeof ApiV1SettingsRoute
   '/api/v1/links/$linkId': typeof ApiV1LinksLinkIdRoute
+  '/api/v1/requests/$requestId': typeof ApiV1RequestsRequestIdRoute
   '/api/v1/sessions/$sessionId': typeof ApiV1SessionsSessionIdRoute
   '/api/v1/members': typeof ApiV1MembersIndexRoute
   '/api/v1/projects': typeof ApiV1ProjectsIndexRoute
@@ -381,6 +405,7 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
   '/api/v1/projects/$projectId/archive': typeof ApiV1ProjectsProjectIdArchiveRoute
   '/api/v1/projects/$projectId/credentials': typeof ApiV1ProjectsProjectIdCredentialsRoute
+  '/api/v1/projects/$projectId/requests': typeof ApiV1ProjectsProjectIdRequestsRoute
   '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
   '/api/v1/credentials/$credentialId': typeof ApiV1CredentialsCredentialIdIndexRoute
   '/api/v1/members/$userId': typeof ApiV1MembersUserIdIndexRoute
@@ -403,6 +428,7 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/welcome': typeof AppWelcomeRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/r/$id': typeof RIdRoute
   '/reset/$token': typeof ResetTokenRoute
   '/s/$id': typeof SIdRoute
   '/_app/': typeof AppIndexRoute
@@ -415,6 +441,7 @@ export interface FileRoutesById {
   '/api/v1/search-index': typeof ApiV1SearchIndexRoute
   '/api/v1/settings': typeof ApiV1SettingsRoute
   '/api/v1/links/$linkId': typeof ApiV1LinksLinkIdRoute
+  '/api/v1/requests/$requestId': typeof ApiV1RequestsRequestIdRoute
   '/api/v1/sessions/$sessionId': typeof ApiV1SessionsSessionIdRoute
   '/api/v1/members/': typeof ApiV1MembersIndexRoute
   '/api/v1/projects/': typeof ApiV1ProjectsIndexRoute
@@ -429,6 +456,7 @@ export interface FileRoutesById {
   '/api/v1/projects/$projectId/access': typeof ApiV1ProjectsProjectIdAccessRoute
   '/api/v1/projects/$projectId/archive': typeof ApiV1ProjectsProjectIdArchiveRoute
   '/api/v1/projects/$projectId/credentials': typeof ApiV1ProjectsProjectIdCredentialsRoute
+  '/api/v1/projects/$projectId/requests': typeof ApiV1ProjectsProjectIdRequestsRoute
   '/api/v1/versions/$versionId/restore': typeof ApiV1VersionsVersionIdRestoreRoute
   '/api/v1/credentials/$credentialId/': typeof ApiV1CredentialsCredentialIdIndexRoute
   '/api/v1/members/$userId/': typeof ApiV1MembersUserIdIndexRoute
@@ -452,6 +480,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/welcome'
     | '/invite/$token'
+    | '/r/$id'
     | '/reset/$token'
     | '/s/$id'
     | '/projects/$projectId'
@@ -463,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/v1/search-index'
     | '/api/v1/settings'
     | '/api/v1/links/$linkId'
+    | '/api/v1/requests/$requestId'
     | '/api/v1/sessions/$sessionId'
     | '/api/v1/members/'
     | '/api/v1/projects/'
@@ -477,6 +507,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$projectId/access'
     | '/api/v1/projects/$projectId/archive'
     | '/api/v1/projects/$projectId/credentials'
+    | '/api/v1/projects/$projectId/requests'
     | '/api/v1/versions/$versionId/restore'
     | '/api/v1/credentials/$credentialId/'
     | '/api/v1/members/$userId/'
@@ -497,6 +528,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/welcome'
     | '/invite/$token'
+    | '/r/$id'
     | '/reset/$token'
     | '/s/$id'
     | '/'
@@ -509,6 +541,7 @@ export interface FileRouteTypes {
     | '/api/v1/search-index'
     | '/api/v1/settings'
     | '/api/v1/links/$linkId'
+    | '/api/v1/requests/$requestId'
     | '/api/v1/sessions/$sessionId'
     | '/api/v1/members'
     | '/api/v1/projects'
@@ -523,6 +556,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$projectId/access'
     | '/api/v1/projects/$projectId/archive'
     | '/api/v1/projects/$projectId/credentials'
+    | '/api/v1/projects/$projectId/requests'
     | '/api/v1/versions/$versionId/restore'
     | '/api/v1/credentials/$credentialId'
     | '/api/v1/members/$userId'
@@ -544,6 +578,7 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/welcome'
     | '/invite/$token'
+    | '/r/$id'
     | '/reset/$token'
     | '/s/$id'
     | '/_app/'
@@ -556,6 +591,7 @@ export interface FileRouteTypes {
     | '/api/v1/search-index'
     | '/api/v1/settings'
     | '/api/v1/links/$linkId'
+    | '/api/v1/requests/$requestId'
     | '/api/v1/sessions/$sessionId'
     | '/api/v1/members/'
     | '/api/v1/projects/'
@@ -570,6 +606,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$projectId/access'
     | '/api/v1/projects/$projectId/archive'
     | '/api/v1/projects/$projectId/credentials'
+    | '/api/v1/projects/$projectId/requests'
     | '/api/v1/versions/$versionId/restore'
     | '/api/v1/credentials/$credentialId/'
     | '/api/v1/members/$userId/'
@@ -587,6 +624,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  RIdRoute: typeof RIdRoute
   ResetTokenRoute: typeof ResetTokenRoute
   SIdRoute: typeof SIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -597,6 +635,7 @@ export interface RootRouteChildren {
   ApiV1SearchIndexRoute: typeof ApiV1SearchIndexRoute
   ApiV1SettingsRoute: typeof ApiV1SettingsRoute
   ApiV1LinksLinkIdRoute: typeof ApiV1LinksLinkIdRoute
+  ApiV1RequestsRequestIdRoute: typeof ApiV1RequestsRequestIdRoute
   ApiV1SessionsSessionIdRoute: typeof ApiV1SessionsSessionIdRoute
   ApiV1MembersIndexRoute: typeof ApiV1MembersIndexRoute
   ApiV1ProjectsIndexRoute: typeof ApiV1ProjectsIndexRoute
@@ -611,6 +650,7 @@ export interface RootRouteChildren {
   ApiV1ProjectsProjectIdAccessRoute: typeof ApiV1ProjectsProjectIdAccessRoute
   ApiV1ProjectsProjectIdArchiveRoute: typeof ApiV1ProjectsProjectIdArchiveRoute
   ApiV1ProjectsProjectIdCredentialsRoute: typeof ApiV1ProjectsProjectIdCredentialsRoute
+  ApiV1ProjectsProjectIdRequestsRoute: typeof ApiV1ProjectsProjectIdRequestsRoute
   ApiV1VersionsVersionIdRestoreRoute: typeof ApiV1VersionsVersionIdRestoreRoute
   ApiV1CredentialsCredentialIdIndexRoute: typeof ApiV1CredentialsCredentialIdIndexRoute
   ApiV1MembersUserIdIndexRoute: typeof ApiV1MembersUserIdIndexRoute
@@ -713,6 +753,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$id': {
+      id: '/r/$id'
+      path: '/r/$id'
+      fullPath: '/r/$id'
+      preLoaderRoute: typeof RIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset/$token': {
       id: '/reset/$token'
       path: '/reset/$token'
@@ -802,6 +849,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/projects'
       fullPath: '/api/v1/projects/'
       preLoaderRoute: typeof ApiV1ProjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/requests/$requestId': {
+      id: '/api/v1/requests/$requestId'
+      path: '/api/v1/requests/$requestId'
+      fullPath: '/api/v1/requests/$requestId'
+      preLoaderRoute: typeof ApiV1RequestsRequestIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/sessions/': {
@@ -909,6 +963,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsProjectIdCredentialsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/projects/$projectId/requests': {
+      id: '/api/v1/projects/$projectId/requests'
+      path: '/api/v1/projects/$projectId/requests'
+      fullPath: '/api/v1/projects/$projectId/requests'
+      preLoaderRoute: typeof ApiV1ProjectsProjectIdRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/versions/$versionId/restore': {
       id: '/api/v1/versions/$versionId/restore'
       path: '/api/v1/versions/$versionId/restore'
@@ -970,6 +1031,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   InviteTokenRoute: InviteTokenRoute,
+  RIdRoute: RIdRoute,
   ResetTokenRoute: ResetTokenRoute,
   SIdRoute: SIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
@@ -980,6 +1042,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1SearchIndexRoute: ApiV1SearchIndexRoute,
   ApiV1SettingsRoute: ApiV1SettingsRoute,
   ApiV1LinksLinkIdRoute: ApiV1LinksLinkIdRoute,
+  ApiV1RequestsRequestIdRoute: ApiV1RequestsRequestIdRoute,
   ApiV1SessionsSessionIdRoute: ApiV1SessionsSessionIdRoute,
   ApiV1MembersIndexRoute: ApiV1MembersIndexRoute,
   ApiV1ProjectsIndexRoute: ApiV1ProjectsIndexRoute,
@@ -998,6 +1061,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1ProjectsProjectIdArchiveRoute: ApiV1ProjectsProjectIdArchiveRoute,
   ApiV1ProjectsProjectIdCredentialsRoute:
     ApiV1ProjectsProjectIdCredentialsRoute,
+  ApiV1ProjectsProjectIdRequestsRoute: ApiV1ProjectsProjectIdRequestsRoute,
   ApiV1VersionsVersionIdRestoreRoute: ApiV1VersionsVersionIdRestoreRoute,
   ApiV1CredentialsCredentialIdIndexRoute:
     ApiV1CredentialsCredentialIdIndexRoute,

@@ -84,6 +84,9 @@ private val ACTIONS =
     "member.offboard" to "offboarded a member",
     "member.reset_link" to "created a reset link",
     "member.role_change" to "changed a role",
+    "request.create" to "asked a client for a secret",
+    "request.fulfilled" to "a client sent a secret",
+    "request.revoke" to "cancelled a secret request",
     "share.create" to "created a share link",
     "share.view" to "opened a share link",
     "project.archive" to "archived a project",
@@ -354,7 +357,13 @@ fun ActivityScreen(api: WarpkeyApi, loader: Loader<List<AuditEntry>>) {
     if (entries.isEmpty()) item(key = "empty") { EmptyState(R.drawable.ic_history, "Nothing yet", "Sign-ins, reveals and changes show up here.") }
     for ((day, rows) in entries.groupBy { DAY.format(Instant.parse(it.createdAt)) }) {
       group(day, rows, key = { it.id }) { entry, shapes ->
-        val who = entry.actorName ?: if (entry.action == "access.expired") "Warpkey" else "Someone"
+        val who =
+          entry.actorName
+            ?: when (entry.action) {
+              "access.expired" -> "Warpkey"
+              "request.fulfilled" -> "Client"
+              else -> "Someone"
+            }
         // No IP: a full IPv6 address wraps over several lines and says little on a phone.
         ListRow(
           shapes,
