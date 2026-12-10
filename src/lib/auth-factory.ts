@@ -21,7 +21,8 @@ import {
   SignupDeniedError,
 } from "@/server/domain/signup";
 
-import { ANDROID_CLIENT_ID, apkKeyHashOrigin } from "./android-app";
+import { apkKeyHashOrigin } from "./android-app";
+import { DEVICE_CLIENTS } from "./device-clients";
 import { generateUserCode } from "./device-link";
 import { hashPassword, verifyPassword } from "./password-hash";
 import { readSignupCredentials, SIGNUP_DENIED } from "./signup-request";
@@ -150,7 +151,7 @@ export const createAuth = (config: AuthConfig) =>
       deviceAuthorization({
         expiresIn: "10m",
         generateUserCode,
-        validateClient: (clientId) => clientId === ANDROID_CLIENT_ID,
+        validateClient: (clientId) => Object.hasOwn(DEVICE_CLIENTS, clientId),
         verificationUri: `${config.baseURL}/device`,
       }),
       // Remembers the last sign-in method in a readable cookie so /login can highlight it.

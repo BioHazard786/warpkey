@@ -1,0 +1,45 @@
+# Warpkey browser extension
+
+Fill and save logins from a Warpkey vault in Chromium browsers (Chrome, Edge, Brave, Arc) and Firefox 128+.
+
+- **Sign in** with the same "Approve from web" flow as the Android app. The popup shows a code and opens your vault's approval page in a new tab. The extension never sees your password.
+- **Search** every credential you can see. Logins for the open site are listed first.
+- **Fill** a username and password into the page with one click. Fill is offered only when the page is on the credential's host or one of its subdomains, so a look-alike domain never gets a password. If the login has a 2FA secret, the current code is copied after filling.
+- **Copy** a username or password. Copied passwords are wiped from the clipboard after 30 seconds.
+- **Save login** reads the username and password typed on the current page and adds them to a project you can edit.
+
+Every password the extension reveals goes through the API, so it shows up in the audit log and in blast-radius reports like any other reveal.
+
+## Build
+
+```sh
+bun run build:extension
+```
+
+This writes `extension/dist/chrome` and `extension/dist/firefox`: the same code with a manifest for each.
+
+## Try it locally
+
+- **Chromium:** open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick `extension/dist/chrome`.
+- **Firefox:** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick `extension/dist/firefox/manifest.json`.
+
+Open the popup (or press Alt+Shift+W), enter your vault's address, and approve the code in the tab that opens.
+
+## Permissions, and why
+
+| Permission | Why |
+| --- | --- |
+| `activeTab` | Fill or read a login on the page you're on, only after you click in the popup. |
+| `scripting` | Runs the fill/read function in that page. |
+| `storage` | Keeps your vault address and sign-in token on this device. |
+| `alarms` | Clears a copied password 30 seconds later. |
+| `clipboardWrite` | Writes and clears copied passwords. |
+| `offscreen` (Chromium only) | Chromium's background worker has no clipboard, so clearing it borrows a hidden page. |
+| Optional host access | Requested for your vault's address only, when you sign in. The extension can't reach it otherwise. |
+
+There's no content script on every page and no access to all sites: the extension only touches a page when you ask it to.
+
+## Publishing
+
+- **Chrome Web Store:** zip the contents of `dist/chrome`. The same package works in Edge (Edge Add-ons) and Brave.
+- **addons.mozilla.org:** zip the contents of `dist/firefox`. The output isn't minified, but AMO still asks for the source because it's bundled. Upload the repository with these build steps.

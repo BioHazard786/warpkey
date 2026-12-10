@@ -63,6 +63,10 @@ Set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` and/or `GOOGLE_CLIENT_ID` / `GOO
 
 The app in [android/](android/README.md) needs no configuration for password sign-in or "Approve from web". For passkeys, set `ANDROID_APP_CERT_SHA256` to the SHA-256 fingerprint of the certificate that signs your APK (`keytool -list -v -keystore <file>`); the server then publishes `/.well-known/assetlinks.json`. For Google sign-in, also create an Android OAuth client (package `com.biohazard786.warpkey`, the certificate's SHA-1) in the same Google Cloud project.
 
+### Optional: browser extension
+
+The extension in [extension/](extension/README.md) works with any Warpkey server with no extra configuration. Build it with `bun run build:extension` and load it in Chrome, Edge, Brave or Firefox.
+
 ## Local development
 
 ```bash

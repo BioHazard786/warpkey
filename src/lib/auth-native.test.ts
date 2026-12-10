@@ -11,6 +11,7 @@ import type { TestDb } from "@/test/db";
 
 import { ANDROID_CLIENT_ID, apkKeyHashOrigin } from "./android-app";
 import { createAuth } from "./auth-factory";
+import { EXTENSION_CLIENT_ID } from "./device-clients";
 
 const BASE = "http://localhost:3000";
 const PASSWORD = "correct horse battery";
@@ -154,7 +155,7 @@ describe("native sign-in (integration)", () => {
     ).resolves.toHaveLength(1);
   });
 
-  it("gives nothing before approval, and only knows its own app", async () => {
+  it("gives nothing before approval, and only knows its own apps", async () => {
     const code = await requestCode();
     const pending = await redeem(code.device_code);
     await expect(pending.json()).resolves.toMatchObject({
@@ -163,6 +164,9 @@ describe("native sign-in (integration)", () => {
     await expect(
       call("device/code", { body: { client_id: "someone-else" } })
     ).resolves.toMatchObject({ status: 400 });
+    await expect(
+      call("device/code", { body: { client_id: EXTENSION_CLIENT_ID } })
+    ).resolves.toMatchObject({ status: 200 });
     await expect(
       call("device/approve", { body: { userCode: code.user_code } })
     ).resolves.toMatchObject({ status: 401 });

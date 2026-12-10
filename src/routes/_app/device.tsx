@@ -11,6 +11,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
+import { DEVICE_CLIENTS } from "@/lib/device-clients";
 import { userCodeFrom } from "@/lib/device-link";
 import { notifyError } from "@/lib/errors";
 
@@ -52,7 +53,8 @@ const EnterCode = () => {
         <FieldLabel htmlFor="code">Code from the app</FieldLabel>
         <Input autoComplete="off" autoFocus id="code" name="code" required />
         <FieldDescription>
-          Choose “Approve from web” in the Android app to get one.
+          Choose “Approve from web” in the Android app or the browser extension
+          to get one.
         </FieldDescription>
       </Field>
       <Button className="self-start" type="submit">
@@ -64,6 +66,7 @@ const EnterCode = () => {
 
 const Approval = ({ code }: { code: string }) => {
   const [status, setStatus] = useState<Status>("checking");
+  const [client, setClient] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Opening the page claims the code for this account; only then can it be approved.
@@ -73,9 +76,11 @@ const Approval = ({ code }: { code: string }) => {
       const { data } = await authClient.device({ query: { user_code: code } });
       if (!cancelled) {
         // `client_id` comes back only to the account holding the claim.
-        setStatus(
-          data?.status === "pending" && "client_id" in data ? "pending" : "gone"
-        );
+        const pending = data?.status === "pending" && "client_id" in data;
+        setStatus(pending ? "pending" : "gone");
+        if (pending) {
+          setClient(DEVICE_CLIENTS[String(data.client_id)] ?? "An app");
+        }
       }
     };
     claim().catch(notifyError);
@@ -115,14 +120,15 @@ const Approval = ({ code }: { code: string }) => {
   }
   return (
     <div className="flex max-w-md flex-col gap-4">
+      <p>{client} is asking to sign in as you.</p>
       <p className="font-mono text-3xl tracking-widest">
         {code.slice(0, 4)}-{code.slice(4)}
       </p>
       <Alert variant="destructive">
         <AlertDescription>
           Approving gives that device full access to your account. Only approve
-          if you chose “Approve from web” on your own phone just now and it
-          shows this same code. If someone sent you this link, deny it.
+          if you chose “Approve from web” on your own phone or browser just now
+          and it shows this same code. If someone sent you this link, deny it.
         </AlertDescription>
       </Alert>
       <div className="flex flex-wrap gap-2">
@@ -143,7 +149,7 @@ const DevicePage = () => {
   return (
     <>
       <PageHeader
-        description="Warpkey for Android is asking to sign in as you."
+        description="An app is asking to sign in as you."
         title="Approve a sign-in"
       />
       {code ? <Approval code={code} key={code} /> : <EnterCode />}
