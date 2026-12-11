@@ -6,8 +6,14 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
-// Release signing, from the untracked local.properties. Without it the release APK is left unsigned.
+// Release signing: local.properties (storeFile, storePassword, keyAlias, keyPassword) or, in CI, the same
+// names as WARPKEY_* env vars. Without either, the release APK is left unsigned.
 val signing = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
+fun signingValue(key: String): String? = signing.getProperty(key) ?: System.getenv("WARPKEY_" + key.uppercase())
+
+// One version for the Android app and the extension: the repository's VERSION file (the release tag is v<VERSION>).
+// versionCode is derived (2.1.0 -> 20100), so it only ever rises with the version.
+val (major, minor, patch) = rootProject.file("../VERSION").readText().trim().split(".").map { it.toInt() }
 
 android {
   namespace = "com.biohazard786.warpkey"
@@ -17,18 +23,18 @@ android {
     // Android 11: the first release where one Keystore key can accept biometrics or the screen lock.
     minSdk = 30
     targetSdk = 37
-    versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
-    versionName = providers.gradleProperty("versionName").getOrElse("0.1.0")
+    versionCode = major * 10_000 + minor * 100 + patch
+    versionName = "$major.$minor.$patch"
   }
 
   signingConfigs {
-    signing.getProperty("storeFile")?.let { path ->
+    signingValue("storeFile")?.let { path ->
       create("release") {
         // Relative to app/, the Gradle convention.
         storeFile = file(path)
-        storePassword = signing.getProperty("storePassword")
-        keyAlias = signing.getProperty("keyAlias")
-        keyPassword = signing.getProperty("keyPassword")
+        storePassword = signingValue("storePassword")
+        keyAlias = signingValue("keyAlias")
+        keyPassword = signingValue("keyPassword")
       }
     }
   }

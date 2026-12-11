@@ -43,5 +43,9 @@ With the login-field icon off (the default) there's no content script on any pag
 
 ## Publishing
 
+Every `v<VERSION>` tag attaches `warpkey-v<VERSION>-chrome.zip` and `-firefox.zip` to the GitHub release, plus a Mozilla-signed `-firefox.xpi` when the `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` secrets are set. The manifest version is the repository's [`VERSION`](../VERSION) file.
+
+For the stores:
+
 - **Chrome Web Store:** zip the contents of `dist/chrome`. The same package works in Edge (Edge Add-ons) and Brave.
 - **addons.mozilla.org:** zip the contents of `dist/firefox`. The output isn't minified, but AMO still asks for the source because it's bundled. Upload the repository with these build steps.

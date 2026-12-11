@@ -1,15 +1,18 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import { build } from "vite";
 
 import { manifest } from "./manifest";
 import type { Browser } from "./manifest";
-import packageJson from "./package.json" with { type: "json" };
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 const browsers: Browser[] = ["chrome", "firefox"];
+
+// One version for the Android app and the extension (the release tag is v<VERSION>).
+const versionFile = await readFile(here("../VERSION"), "utf-8");
+const version = versionFile.trim();
 
 /** Builds dist/chrome and dist/firefox: the same code, a manifest each. */
 for (const browser of browsers) {
@@ -61,7 +64,7 @@ for (const browser of browsers) {
   // oxlint-disable-next-line no-await-in-loop -- see above
   await writeFile(
     `${outDir}/manifest.json`,
-    JSON.stringify(manifest(browser, packageJson.version), null, 2)
+    JSON.stringify(manifest(browser, version), null, 2)
   );
   // oxlint-disable-next-line no-console -- build script output
   console.log(`Built ${outDir}`);

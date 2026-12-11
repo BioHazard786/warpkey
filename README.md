@@ -2,14 +2,16 @@
 
 A password manager for agencies, minus the per-seat invoice. Client logins, API keys, SSH keys and notes, grouped by project, shared with exactly the people who need them, and every reveal written down. Self-hosted on Cloudflare Workers and D1, which a small team fits inside the free tier of.
 
+Part of the Warp family: [warplabs.info](https://warplabs.info).
+
 ## Get it
 
 | Where | How |
 | --- | --- |
 | **Server** | Your own Cloudflare account, in about five minutes: [DEPLOY.md](DEPLOY.md). There is no public instance. It's your clients' passwords, not mine. |
 | **Web** | Whatever domain you deployed to. Nothing to install. |
-| **Extension** | Chrome, Edge, Brave, Arc and Firefox 128+. Build it from [extension/](extension/README.md) until the store listings land. |
-| **Android** | Android 11+. Build it from [android/](android/README.md). Autofills logins in other apps and browsers too. |
+| **Extension** | Chrome, Edge, Brave, Arc and Firefox 128+, from the [latest release](https://github.com/BioHazard786/warpkey/releases/latest): the `.xpi` installs in Firefox with a click, the Chrome `.zip` goes in through "Load unpacked" until the store listings land. [Details](extension/README.md). |
+| **Android** | Android 11+. `.apk` from the [latest release](https://github.com/BioHazard786/warpkey/releases/latest). Autofills logins in other apps and browsers too. |
 
 ## Use it
 
@@ -66,8 +68,14 @@ Start over with `rm -rf .wrangler/state`, migrate again and revisit `/setup`. `.
 
 Tests first, then `bun run test && bun run check && bun run typecheck`. After editing `src/db/schema.ts` run `bun run db:generate`; after changing Better Auth plugins, `bun run auth:generate`; after editing `wrangler.jsonc`, `bun run cf-typegen`.
 
+Releasing: bump [`VERSION`](VERSION), push the `v<VERSION>` tag, go make tea. [The release workflow](.github/workflows/release.yml) builds the signed APK and the extension and attaches them to a GitHub release. One version for both; the server deploys on its own ([DEPLOY.md](DEPLOY.md)).
+
 **Access model**, in one paragraph: owners and admins manage everything; everyone else gets exactly their project role. A grant on one credential shows that credential and nothing else. No access means the item doesn't exist: the API says "not found", not "forbidden".
 
 ## Credits
 
 Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, running on Cloudflare Workers and D1. Built because a shared spreadsheet is not a password manager, no matter how many tabs it has.
+
+## Family
+
+[Warpvault](https://github.com/BioHazard786/warpvault) sends one secret that burns after reading. Warpkey keeps the ones you need every day. [WarpDrop](https://github.com/BioHazard786/warpdrop) moves files, [Warpstash](https://github.com/BioHazard786/warpstash) holds them, and [Warppulse](https://github.com/BioHazard786/warppulse) tells you when any of them fall over, and [Warpdock](https://github.com/BioHazard786/warpdock) is how you fix it.

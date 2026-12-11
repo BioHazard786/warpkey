@@ -26,6 +26,8 @@ keyPassword=…
 
 Then `./gradlew :app:installRelease`. Android won't install it over a debug build; uninstall that first.
 
+The version comes from the repository's [`VERSION`](../VERSION) file (`versionCode` is derived: 1.2.3 → 10203). Tagged releases are built and signed by [the release workflow](../.github/workflows/release.yml), which reads the same four values from `WARPKEY_STOREFILE`, `WARPKEY_STOREPASSWORD`, `WARPKEY_KEYALIAS` and `WARPKEY_KEYPASSWORD`.
+
 ## Against a local server
 
 Debug builds may use plain HTTP to this machine. Forward the port so the app's address matches the server's `BETTER_AUTH_URL`:
