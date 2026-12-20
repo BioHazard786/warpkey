@@ -15,6 +15,11 @@ export const hostOf = (address: string | null | undefined): string | null => {
   }
 };
 
+/** Passwords travel to this address, so it must be https, or this very machine. */
+export const isSafeServer = ({ hostname, protocol }: URL): boolean =>
+  protocol === "https:" ||
+  (protocol === "http:" && ["127.0.0.1", "localhost"].includes(hostname));
+
 /**
  * Whether a page may be filled with a credential saved for `saved`: the same
  * host, or a subdomain of it, so a look-alike domain never matches. A plain

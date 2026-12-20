@@ -3,7 +3,7 @@ import { AVATAR_COLORS } from "../../src/lib/avatar-colors";
 import { ALL_SITES, api, getSession, reveal, totpCode } from "./api";
 import type { Project, SearchCredential } from "./api";
 import { pageLogin } from "./page";
-import { hostOf, siteMatches } from "./site";
+import { hostOf, isSafeServer, siteMatches } from "./site";
 
 const MAX_ROWS = 50;
 
@@ -396,13 +396,18 @@ const signInForm = async () => {
   );
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    let origin: string;
+    let url: URL;
     try {
-      ({ origin } = new URL(address.value));
+      url = new URL(address.value);
     } catch {
       say("That isn't a web address.", "error");
       return;
     }
+    if (!isSafeServer(url)) {
+      say("The address must start with https://.", "error");
+      return;
+    }
+    const { origin } = url;
     // Asked first: the browser only allows it straight after a click.
     const granted = await chrome.permissions.request({
       origins: [`${origin}/*`],

@@ -21,9 +21,14 @@ export const manifest = (browser: Browser, version: string) => ({
   ...(browser === "firefox" && {
     browser_specific_settings: {
       gecko: {
-        data_collection_permissions: { required: ["none"] },
+        // Mozilla counts anything leaving the browser, even for the user's own vault:
+        // "Save login" sends a username, a password and the site's address.
+        data_collection_permissions: {
+          required: ["authenticationInfo", "browsingActivity"],
+        },
         id: "extension@warpkey.app",
-        strict_min_version: "128.0",
+        // The first version, desktop and Android, whose install prompt shows the line above.
+        strict_min_version: "142.0",
       },
     },
   }),

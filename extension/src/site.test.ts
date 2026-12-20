@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { hostOf, siteMatches } from "./site";
+import { hostOf, isSafeServer, siteMatches } from "./site";
+
+describe(isSafeServer, () => {
+  it.each([
+    ["https://vault.example.com", true],
+    ["http://localhost:3000", true],
+    ["http://127.0.0.1:3000", true],
+    ["http://vault.example.com", false],
+    ["http://localhost.example.com", false],
+    ["ftp://localhost", false],
+  ])("%s: %s", (address, safe) => {
+    expect(isSafeServer(new URL(address))).toBe(safe);
+  });
+});
 
 describe(siteMatches, () => {
   it("matches the same site and its subdomains", () => {
