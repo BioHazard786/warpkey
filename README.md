@@ -10,7 +10,7 @@ Part of the Warp family: [warplabs.info](https://warplabs.info).
 | --- | --- |
 | **Server** | Your own Cloudflare account, in about five minutes: [DEPLOY.md](DEPLOY.md). There is no public instance. It's your clients' passwords, not mine. |
 | **Web** | Whatever domain you deployed to. Nothing to install. |
-| **Extension** | Chrome, Edge, Brave, Arc and Firefox 128+, from the [latest release](https://github.com/BioHazard786/warpkey/releases/latest): the `.xpi` installs in Firefox with a click, the Chrome `.zip` goes in through "Load unpacked" until the store listings land. [Details](extension/README.md). |
+| **Extension** | Chrome, Edge, Brave, Arc and Firefox 142+, from the [latest release](https://github.com/BioHazard786/warpkey/releases/latest): the `.xpi` installs in Firefox with a click, the Chrome `.zip` goes in through "Load unpacked" until the store listings land. [Details](extension/README.md). |
 | **Android** | Android 11+. `.apk` from the [latest release](https://github.com/BioHazard786/warpkey/releases/latest). Autofills logins in other apps and browsers too. |
 
 ## Use it
@@ -76,6 +76,6 @@ Releasing: bump [`VERSION`](VERSION), push the `v<VERSION>` tag, go make tea. [T
 
 Built on TanStack Start, Better Auth, Drizzle and shadcn/ui, running on Cloudflare Workers and D1. Built because a shared spreadsheet is not a password manager, no matter how many tabs it has.
 
-## Family
+## License
 
-[Warpvault](https://github.com/BioHazard786/warpvault) sends one secret that burns after reading. Warpkey keeps the ones you need every day. [WarpDrop](https://github.com/BioHazard786/warpdrop) moves files, [Warpstash](https://github.com/BioHazard786/warpstash) holds them, and [Warppulse](https://github.com/BioHazard786/warppulse) tells you when any of them fall over, and [Warpdock](https://github.com/BioHazard786/warpdock) is how you fix it.
+[MIT](LICENSE).
