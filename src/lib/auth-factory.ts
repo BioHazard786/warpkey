@@ -24,6 +24,7 @@ import {
 import { apkKeyHashOrigin } from "./android-app";
 import { DEVICE_CLIENTS, EXTENSION_CLIENT_ID } from "./device-clients";
 import { generateUserCode } from "./device-link";
+import { googleUserInfo } from "./google-photo";
 import { hashPassword, verifyPassword } from "./password-hash";
 import { readSignupCredentials, SIGNUP_DENIED } from "./signup-request";
 import { tagBrave, tagExtension } from "./user-agent";
@@ -184,7 +185,13 @@ export const createAuth = (config: AuthConfig) =>
         ? { github: { ...config.github, overrideUserInfoOnSignIn: true } }
         : {}),
       ...(config.google
-        ? { google: { ...config.google, overrideUserInfoOnSignIn: true } }
+        ? {
+            google: {
+              ...config.google,
+              getUserInfo: googleUserInfo(config.google),
+              overrideUserInfoOnSignIn: true,
+            },
+          }
         : {}),
     },
     trustedOrigins: [config.baseURL],

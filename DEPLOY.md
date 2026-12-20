@@ -75,6 +75,8 @@ OAuth does **not** open sign-up. A GitHub or Google account still needs a valid 
 
 **Google on Android** also needs an _Android_ OAuth client in the same Google Cloud project (package `com.biohazard786.warpkey`, the APK's SHA-1). No extra variable: the app uses `GOOGLE_CLIENT_ID`.
 
+**Google's letter avatars** (optional): enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com) in the same Google Cloud project and Warpkey swaps Google's default letter photo for its own generated avatar at the next web sign-in. Without it, sign-in works the same and the letter stays.
+
 **The browser extension** needs nothing. It signs in with "Approve from web" against whatever address you type into it.
 
 ## 6. Updating
