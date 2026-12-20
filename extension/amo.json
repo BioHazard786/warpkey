@@ -5,7 +5,6 @@
   },
   "homepage": { "en-US": "https://github.com/BioHazard786/warpkey" },
   "name": { "en-US": "Warpkey" },
-  "slug": "warpkey-password-manager",
   "summary": {
     "en-US": "Fill and save logins from your self-hosted Warpkey vault. Every password you use is logged in your team's audit trail."
   },
