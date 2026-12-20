@@ -143,7 +143,7 @@ class WarpkeyApiTest {
     assertEquals(
       listOf(
         Triple("PATCH", "/api/v1/members/u2", """{"role":"admin"}"""),
-        Triple("PUT", "/api/v1/projects/p1/members/u2", """{"role":"editor"}"""),
+        Triple("PUT", "/api/v1/projects/p1/members/u2", """{"role":"editor","expiresAt":null}"""),
         Triple("PUT", "/api/v1/credentials/c1/grants/u2", """{"permission":"viewer"}"""),
         Triple("DELETE", "/api/v1/credentials/c1/grants/u2", ""),
       ),
