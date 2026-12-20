@@ -53,7 +53,6 @@ Firefox shows this at install as "authentication information" and "browsing acti
 
 ## Publishing
 
-Every `v<VERSION>` tag attaches `warpkey-v<VERSION>-chrome.zip` and `-firefox.zip` to the GitHub release. The manifest version is the repository's [`VERSION`](../VERSION) file.
+Every `v<VERSION>` tag attaches `warpkey-v<VERSION>-chrome.zip` and `-firefox.zip` to the GitHub release, plus a Mozilla-signed `-firefox.xpi` when the `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` secrets are set. The manifest version is the repository's [`VERSION`](../VERSION) file.
 
-- **addons.mozilla.org:** with the `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` secrets set, the same tag submits the Firefox build to the store, with the listing text from [`amo.json`](amo.json) and the source code, and attaches the signed `.xpi` once Mozilla approves it. `AMO_REVIEW_NOTES` tells the reviewers how to sign in to a test vault. The icon (`public/icons/icon-128.png`) and the screenshots in [`store/`](store) are uploaded by hand, once, in the Developer Hub.
-- **Chrome Web Store:** zip the contents of `dist/chrome`. The same package works in Edge (Edge Add-ons) and Brave.
+The `.xpi` is signed as unlisted: it installs from the release and isn't in Mozilla's store, so Firefox won't update it by itself. Install the new one over the old.
