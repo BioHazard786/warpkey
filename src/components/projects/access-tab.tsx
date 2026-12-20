@@ -16,6 +16,7 @@ import {
   ItemContent,
   ItemDescription,
   ItemGroup,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import {
@@ -26,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UserAvatar } from "@/components/user-avatar";
 import { When } from "@/components/when";
 import { notifyError, notifySuccess } from "@/lib/errors";
 import {
@@ -164,6 +166,9 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
           <ItemGroup>
             {data.access.members.map((m) => (
               <Item key={m.userId} variant="outline">
+                <ItemMedia>
+                  <UserAvatar user={m} />
+                </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{m.name}</ItemTitle>
                   <ItemDescription>{m.email}</ItemDescription>
@@ -282,6 +287,9 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
           <ItemGroup>
             {data.access.grants.map((g) => (
               <Item key={`${g.credentialId}-${g.userId}`} variant="outline">
+                <ItemMedia>
+                  <UserAvatar user={g} />
+                </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{g.credentialTitle}</ItemTitle>
                   <ItemDescription>

@@ -58,7 +58,10 @@ const RowBody = ({
   const actor = r.actorName ?? "Deleted user";
   return (
     <>
-      <UserAvatar className="size-6" user={{ image: null, name: actor }} />
+      <UserAvatar
+        className="size-6"
+        user={{ image: r.actorImage, name: actor }}
+      />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 leading-6">
         <span className="text-sm font-medium">{actor}</span>
         <code className="bg-muted rounded-md px-1.5 py-0.5 font-mono text-xs">

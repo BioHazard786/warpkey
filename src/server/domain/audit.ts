@@ -69,6 +69,7 @@ export const listAuditLog = async (
     .select({
       action: auditLog.action,
       actorId: auditLog.actorId,
+      actorImage: user.image,
       actorName: user.name,
       createdAt: auditLog.createdAt,
       id: auditLog.id,

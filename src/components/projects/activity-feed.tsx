@@ -1,4 +1,5 @@
 import { EventTimeline } from "@/components/event-timeline";
+import { UserAvatar } from "@/components/user-avatar";
 import { When } from "@/components/when";
 import { actionTone } from "@/lib/audit-tone";
 import type { auditLogFn } from "@/server/functions/vault";
@@ -49,9 +50,19 @@ export const ActivityFeed = ({ events }: { events: Event[] }) => (
       id: event.id,
       label: <When value={event.createdAt} />,
       // Events without a person (expiry, a client using a link) read as sentences.
-      title: event.actorName
-        ? `${event.actorName} ${LABELS[event.action] ?? event.action}`
-        : capitalise(LABELS[event.action] ?? event.action),
+      title: event.actorName ? (
+        <span className="flex items-start gap-2">
+          <UserAvatar
+            className="size-5"
+            user={{ image: event.actorImage, name: event.actorName }}
+          />
+          <span className="min-w-0">
+            {event.actorName} {LABELS[event.action] ?? event.action}
+          </span>
+        </span>
+      ) : (
+        capitalise(LABELS[event.action] ?? event.action)
+      ),
       tone: actionTone(event.action),
     }))}
   />

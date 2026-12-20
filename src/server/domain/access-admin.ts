@@ -229,6 +229,7 @@ export const listProjectAccess = async (
       .select({
         email: user.email,
         expiresAt: projectMember.expiresAt,
+        image: user.image,
         name: user.name,
         role: projectMember.role,
         userId: user.id,
@@ -250,6 +251,7 @@ export const listProjectAccess = async (
         credentialTitle: credential.title,
         email: user.email,
         expiresAt: credentialGrant.expiresAt,
+        image: user.image,
         name: user.name,
         permission: credentialGrant.permission,
         userId: user.id,

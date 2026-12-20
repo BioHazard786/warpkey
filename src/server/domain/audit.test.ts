@@ -22,7 +22,11 @@ describe("audit log", () => {
   afterAll(() => t.dispose());
 
   it("lists newest first, admin-only, with actor names", async () => {
-    const owner = await makeUser(t.db, { name: "Olga", role: "owner" });
+    const owner = await makeUser(t.db, {
+      image: "https://lh3.googleusercontent.com/a/olga",
+      name: "Olga",
+      role: "owner",
+    });
     const member = await makeUser(t.db, { role: "member" });
     await recordEvent(t.db, {
       action: "credential.reveal",
@@ -41,7 +45,10 @@ describe("audit log", () => {
       "credential.update",
       "credential.reveal",
     ]);
-    expect(rows[0]?.actorName).toBe("Olga");
+    expect(rows[0]).toMatchObject({
+      actorImage: "https://lh3.googleusercontent.com/a/olga",
+      actorName: "Olga",
+    });
     await expect(listAuditLog(t.db, actorOf(member))).rejects.toBeInstanceOf(
       ForbiddenError
     );
