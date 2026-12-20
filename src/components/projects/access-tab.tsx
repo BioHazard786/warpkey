@@ -167,7 +167,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
             {data.access.members.map((m) => (
               <Item key={m.userId} variant="outline">
                 <ItemMedia>
-                  <UserAvatar user={m} />
+                  <UserAvatar className="size-10" user={m} />
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{m.name}</ItemTitle>
@@ -288,7 +288,7 @@ export const AccessTab = ({ credentials, data, projectId }: Props) => {
             {data.access.grants.map((g) => (
               <Item key={`${g.credentialId}-${g.userId}`} variant="outline">
                 <ItemMedia>
-                  <UserAvatar user={g} />
+                  <UserAvatar className="size-10" user={g} />
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{g.credentialTitle}</ItemTitle>

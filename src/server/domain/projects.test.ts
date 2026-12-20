@@ -173,6 +173,36 @@ describe("projects", () => {
         ["Partial", null, null],
       ]);
     });
+
+    it("names a project's members to its managers only", async () => {
+      const owner = await makeUser(t.db, { role: "owner" });
+      const admin = await makeUser(t.db, { role: "admin" });
+      const manager = await makeUser(t.db, { image: "m.png", name: "Mia" });
+      const viewer = await makeUser(t.db, { name: "Vic" });
+      const former = await makeUser(t.db, { name: "Fay" });
+      const p = await makeProject(t.db, owner.id);
+      const add = (
+        userId: string,
+        role: "manager" | "viewer",
+        expiresAt?: Date
+      ) => addProjectMember(t.db, p.id, userId, role, owner.id, expiresAt);
+      await add(admin.id, "manager");
+      await add(manager.id, "manager");
+      await add(viewer.id, "viewer");
+      await add(former.id, "viewer", new Date(Date.now() - 1000));
+
+      const membersFor = async (u: typeof owner) => {
+        const { projects } = await getProjectsOverview(t.db, actorOf(u));
+        return projects[0]?.members;
+      };
+      const added = [
+        { id: manager.id, image: "m.png", name: "Mia" },
+        { id: viewer.id, image: null, name: "Vic" },
+      ];
+      await expect(membersFor(owner)).resolves.toStrictEqual(added);
+      await expect(membersFor(manager)).resolves.toStrictEqual(added);
+      await expect(membersFor(viewer)).resolves.toStrictEqual([]);
+    });
   });
 
   describe(getProject, () => {

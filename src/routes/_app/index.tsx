@@ -13,6 +13,7 @@ import {
 } from "@/components/page-header";
 import { ProjectAvatar } from "@/components/project-avatar";
 import { ProjectDialog } from "@/components/projects/project-dialog";
+import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +25,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { UserAvatar } from "@/components/user-avatar";
 import { groupByClient } from "@/lib/group-by-client";
 import { createProjectFn, listProjectsFn } from "@/server/functions/vault";
 
@@ -36,6 +38,28 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** What the row says about where this person's access comes from. */
 const accessLabel = (p: ProjectItem) =>
   p.access === "credential" ? "shared items only" : (p.permission ?? "");
+
+const SHOWN_MEMBERS = 3;
+
+/** Who was added to the project; the list is empty for anyone who can't manage it. */
+const Members = ({ members }: { members: ProjectItem["members"] }) =>
+  members.length > 0 ? (
+    <AvatarGroup
+      // Phones need the width for the project's name.
+      className="hidden sm:flex"
+      title={members.map((m) => m.name).join(", ")}
+    >
+      <span className="sr-only">{plural(members.length, "member")}</span>
+      {members.slice(0, SHOWN_MEMBERS).map((m) => (
+        <UserAvatar className="size-6" key={m.id} user={m} />
+      ))}
+      {members.length > SHOWN_MEMBERS ? (
+        <AvatarGroupCount aria-hidden className="size-6 text-xs">
+          +{members.length - SHOWN_MEMBERS}
+        </AvatarGroupCount>
+      ) : null}
+    </AvatarGroup>
+  ) : null;
 
 const ProjectRow = ({ project: p }: { project: ProjectItem }) => (
   <Item
@@ -56,6 +80,7 @@ const ProjectRow = ({ project: p }: { project: ProjectItem }) => (
         )}
       </ItemDescription>
     </ItemContent>
+    <Members members={p.members} />
     <ItemActions className="text-muted-foreground flex-col items-end gap-1 font-mono text-xs tabular-nums">
       {p.credentials === null ? null : (
         <span>{plural(p.credentials, "credential")}</span>

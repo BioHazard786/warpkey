@@ -1,5 +1,6 @@
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 
+import { user } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
 import {
   credential,
@@ -181,29 +182,57 @@ const credentialCounts = async (db: Db) => {
   return new Map(rows.map((r) => [r.projectId, r]));
 };
 
+/** The people added to each project, for every project at once. */
+const projectMembers = (db: Db) =>
+  db
+    .select({
+      id: user.id,
+      image: user.image,
+      name: user.name,
+      projectId: projectMember.projectId,
+    })
+    .from(projectMember)
+    .innerJoin(user, eq(user.id, projectMember.userId))
+    .where(
+      and(
+        unexpired(projectMember.expiresAt),
+        // Owners and admins are in every project anyway, as on the access tab.
+        sql`coalesce(${user.role}, 'member') = 'member'`
+      )
+    )
+    .orderBy(user.name);
+
 /**
  * The project list plus whether this actor may create one. Counts are left out
  * of projects seen only through a credential grant: they'd tell of the rest.
+ * Members are for managers only, like the access tab.
  */
 export const getProjectsOverview = async (
   db: Db,
   actor: Actor,
   options?: { includeArchived?: boolean }
 ) => {
-  const [settings, projects, counts] = await Promise.all([
+  const [settings, projects, counts, members] = await Promise.all([
     getSettings(db),
     listProjects(db, actor, options),
     credentialCounts(db),
+    projectMembers(db),
   ]);
   return {
     canCreate: actor.role !== "member" || settings.membersCanCreateProjects,
     projects: projects.map((p) => {
       const c = counts.get(p.id);
       return p.access === "credential"
-        ? { ...p, credentials: null, rotationDue: null }
+        ? { ...p, credentials: null, members: [], rotationDue: null }
         : {
             ...p,
             credentials: c?.credentials ?? 0,
+            members:
+              p.permission === "manager"
+                ? members.flatMap(({ projectId, ...m }) =>
+                    projectId === p.id ? [m] : []
+                  )
+                : [],
             rotationDue: Number(c?.rotationDue ?? 0),
           };
     }),
