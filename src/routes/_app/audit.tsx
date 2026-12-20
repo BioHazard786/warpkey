@@ -1,4 +1,8 @@
-import { IconChevronRight, IconMoodSilence } from "@tabler/icons-react";
+import {
+  IconChevronRight,
+  IconMoodSilence,
+  IconUserOff,
+} from "@tabler/icons-react";
 import { createFileRoute, redirect, useHydrated } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Fragment } from "react";
@@ -6,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader, Section } from "@/components/page-header";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Collapsible,
   CollapsibleContent,
@@ -45,6 +50,14 @@ const targetOf = ({ meta, targetType }: Entry) => {
   return typeof name === "string" ? name : targetType;
 };
 
+/** Who to name when nobody was signed in. Anything else without an actor lost its user. */
+const NO_ACTOR: Record<string, string> = {
+  "access.expired": "Warpkey",
+  "request.fulfilled": "Client",
+  "share.pin_failed": "Someone with the link",
+  "share.view": "Someone with the link",
+};
+
 const ROW =
   "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors";
 
@@ -55,13 +68,21 @@ const RowBody = ({
   entry: Entry;
   expandable: boolean;
 }) => {
-  const actor = r.actorName ?? "Deleted user";
+  const actor = r.actorName ?? NO_ACTOR[r.action] ?? "Deleted user";
   return (
     <>
-      <UserAvatar
-        className="size-6"
-        user={{ image: r.actorImage, name: actor }}
-      />
+      {r.actorName ? (
+        <UserAvatar
+          className="size-6"
+          user={{ image: r.actorImage, name: actor }}
+        />
+      ) : (
+        <Avatar className="size-6">
+          <AvatarFallback>
+            <IconUserOff aria-hidden className="size-3.5" />
+          </AvatarFallback>
+        </Avatar>
+      )}
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 leading-6">
         <span className="text-sm font-medium">{actor}</span>
         <code className="bg-muted rounded-md px-1.5 py-0.5 font-mono text-xs">
