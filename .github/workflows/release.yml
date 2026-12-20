@@ -60,7 +60,9 @@ jobs:
         working-directory: android
 
   # Optional secrets: AMO_JWT_ISSUER, AMO_JWT_SECRET (addons.mozilla.org → Developer Hub → API keys).
-  # With them, Firefox also gets a Mozilla-signed .xpi that installs straight from the release.
+  # With them, the Firefox build is published on addons.mozilla.org with the listing text in extension/amo.json,
+  # and the .xpi Mozilla signs is attached to the release too.
+  # AMO_REVIEW_NOTES: a test vault's address and how to sign in to it. Only Mozilla's reviewers see it.
   extension:
     needs: release
     runs-on: ubuntu-latest
@@ -70,6 +72,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
       AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      AMO_REVIEW_NOTES: ${{ secrets.AMO_REVIEW_NOTES }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -81,10 +84,15 @@ jobs:
             (cd "extension/dist/$browser" && zip -qr "$GITHUB_WORKSPACE/warpkey-${GITHUB_REF_NAME}-$browser.zip" .)
           done
           gh release upload "$GITHUB_REF_NAME" warpkey-*.zip --clobber --repo "$GITHUB_REPOSITORY"
-      - name: Sign the Firefox build (unlisted) and upload it
+      # Waits 15 minutes for Mozilla. "Approval: timeout exceeded" means the version was submitted and is still in
+      # review: don't re-run (a version is accepted once), the store gets it when the review is done.
+      - name: Publish the Firefox build on addons.mozilla.org and upload the signed file
         if: env.AMO_JWT_ISSUER != ''
         run: |
+          jq '.version.approval_notes += "\n\n" + env.AMO_REVIEW_NOTES' extension/amo.json > "$RUNNER_TEMP/amo.json"
+          git archive --output "$RUNNER_TEMP/source.zip" HEAD
           bunx web-ext sign --source-dir extension/dist/firefox --artifacts-dir web-ext-artifacts \
-            --channel unlisted --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+            --channel listed --amo-metadata "$RUNNER_TEMP/amo.json" --upload-source-code "$RUNNER_TEMP/source.zip" \
+            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
           mv web-ext-artifacts/*.xpi "warpkey-${GITHUB_REF_NAME}-firefox.xpi"
           gh release upload "$GITHUB_REF_NAME" warpkey-*.xpi --clobber --repo "$GITHUB_REPOSITORY"
